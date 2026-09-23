@@ -58,7 +58,7 @@ const coreStep: CoreStepFunction = async ({ api, branch, buildDir, constants, co
     connectionString = databaseBranch.connection_string
   }
 
-  process.env.NETLIFY_DB_URL = connectionString
+  process.env['NETLIFY_DB_URL'] = connectionString
 
   return { newEnvChanges: { NETLIFY_DB_URL: connectionString } }
 }
