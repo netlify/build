@@ -165,7 +165,9 @@ const coreStep: CoreStepFunction = async function ({
   }
 
   const generatedFunctions = getGeneratedFunctions(returnValues)
-  const serverEntry = useServerAsFunction(featureFlags) ? await getServerEntry({ buildDir, packagePath }) : undefined
+  const serverEntry = useServerAsFunction(featureFlags)
+    ? await getServerEntry({ buildDir, featureFlags, packagePath })
+    : undefined
 
   if (serverEntry) {
     log(logs, `Netlify Server detected at ${serverEntry.relativeEntryPath}`)
@@ -240,7 +242,7 @@ const hasFunctionsDirectories = async function ({
   packagePath,
   returnValues,
 }) {
-  if (useServerAsFunction(featureFlags) && (await hasServerDirectory({ buildDir, packagePath }))) {
+  if (useServerAsFunction(featureFlags) && (await hasServerDirectory({ buildDir, featureFlags, packagePath }))) {
     return true
   }
 
