@@ -172,20 +172,16 @@ test('updateConfig() does not delete _headers if headersPath not provided', asyn
 })
 
 test('Programmatic resolveConfig with configMutations', async () => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- `resolveConfig`'s result is untyped until its rewrite
   const { config } = await resolveConfig({
     mode: 'cli',
     context: 'production',
     configMutations: [{ keys: ['functions', 'directory'], value: 'new_functions', event: 'onPreBuild' }],
   })
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access -- `resolveConfig`'s result is untyped until its rewrite
   expect(config.functionsDirectory).toBe(join(process.cwd(), 'new_functions'))
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access -- `resolveConfig`'s result is untyped until its rewrite
   expect(config.build.functions).toBe(join(process.cwd(), 'new_functions'))
 })
 
 test('configMutations keep a function named after a functions property', async () => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- `resolveConfig`'s result is untyped until its rewrite
   const { config } = await resolveConfig({
     mode: 'cli',
     context: 'production',
@@ -194,26 +190,21 @@ test('configMutations keep a function named after a functions property', async (
     ],
   })
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access -- `resolveConfig`'s result is untyped until its rewrite
-  expect(config.functions.generator).toEqual({ background: true, memory: 2048 })
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access -- `resolveConfig`'s result is untyped until its rewrite
+  expect(config.functions['generator']).toEqual({ background: true, memory: 2048 })
   expect(config.functions['*'].generator).toBeUndefined()
 })
 
 test('configMutations apply a functions property to all functions', async () => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- `resolveConfig`'s result is untyped until its rewrite
   const { config } = await resolveConfig({
     mode: 'cli',
     context: 'production',
     configMutations: [{ keys: ['functions', 'generator'], value: 'my-framework@1.0.0', event: 'onBuild' }],
   })
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access -- `resolveConfig`'s result is untyped until its rewrite
   expect(config.functions['*'].generator).toBe('my-framework@1.0.0')
 })
 
 test('Programmatic resolveConfig with configMutations and defaultConfig', async () => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- `resolveConfig`'s result is untyped until its rewrite
   const { config } = await resolveConfig({
     mode: 'cli',
     context: 'production',
@@ -224,8 +215,6 @@ test('Programmatic resolveConfig with configMutations and defaultConfig', async 
     configMutations: [{ keys: ['functions', 'directory'], value: 'new_functions', event: 'onPreBuild' }],
   })
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access -- `resolveConfig`'s result is untyped until its rewrite
   expect(config.functionsDirectory).toBe(join(process.cwd(), 'new_functions'))
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access -- `resolveConfig`'s result is untyped until its rewrite
   expect(config.build.functions).toBe(join(process.cwd(), 'new_functions'))
 })
