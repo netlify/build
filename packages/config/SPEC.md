@@ -179,7 +179,6 @@ All are user errors unless marked bug. `<prefix>` means §1.4.3 applies.
 | 3.3  | other stat error (`ENOTDIR`, `EACCES`), non-string path               | raw error (bug)                                                                                                                |
 | 2.4  | `null` `defaultConfig.build` or `defaultConfig.build.environment`     | `TypeError` (bug)                                                                                                              |
 | 4.3  | getSite fails                                                         | `Failed retrieving site data for site <siteId>: <msg>. <CTA>`                                                                  |
-| 4.3  | `use_envelope` without `build_settings`                               | `TypeError` (bug)                                                                                                              |
 | 4.4  | accounts request fails                                                | `Failed retrieving user account: <msg>. <CTA>`                                                                                 |
 | 4.5  | extensions request fails                                              | `Failed retrieving extensions for site <siteId>: <msg>. <CTA>`                                                                 |
 | 5.6  | `cachedConfigPath` unreadable or not JSON                             | raw fs error / `SyntaxError` (bug)                                                                                             |
@@ -349,8 +348,8 @@ with that error; when several fail, the first to reject wins.
 - Failure: `Failed retrieving site data for site <siteId>: <msg>. <CTA>`, where `<msg>` is the error's message (the HTTP
   status text for HTTP errors) or `String(value)`.
 - Envelope: when all three succeed and `siteInfo.use_envelope` is truthy, a site-scoped envelope request (§13.4) is
-  made, and `siteInfo.build_settings.env` is set to its result, discarding the API's. Without `build_settings` (missing
-  or `null`) this throws a bug `TypeError`. On failure, `env` becomes `{}`. The replacement is visible in
+  made, and `siteInfo.build_settings = { ...siteInfo.build_settings, env: <result> }`. This creates `build_settings` if
+  absent and discards the API's `build_settings.env`. On failure, `env` becomes `{}`. The replacement is visible in
   `result.siteInfo`.
 
 ### 4.4 API path: accounts
@@ -932,9 +931,8 @@ publish. These files are not searched elsewhere.
 - `GET …/accounts/<siteInfo.account_slug>/env?context_name=<context>[&site_id=<siteId>]` (raw `context`). No request and
   `{}` when `account_slug` is undefined.
 - Variables are sorted by `key` case-insensitively; the value is the first entry of `values` whose `context` is `all` or
-  equals `context`, in array order. Variables with no matching value or an empty value are dropped. A variable with no
-  `key` makes the sort throw when there are others, so the result is `{}`; alone and with a value, it is named
-  `"undefined"` **(quirk)**. `branch`-scoped values only match when `context === 'branch'`.
+  equals `context`, in array order. Variables with no key, no matching value or an empty value are dropped.
+  `branch`-scoped values only match when `context === 'branch'`.
 - Every failure is swallowed silently and gives `{}`.
 
 ### 13.5 Internal source
@@ -1003,7 +1001,7 @@ Any merged entry whose non-null `buildPlugin` URL has an extension other than `.
 
 ### 14.4 Auto-install
 
-Runs after env resolution in every mode. Never throws, except from step 7.
+Runs after env resolution in every mode. Never throws.
 
 1. Skipped unless `auto_install_required_extensions_v2` is truthy.
 2. Skipped when `accountId`, `siteId` or `token` is missing, or `offline`. With `debug`, first
@@ -1020,8 +1018,7 @@ Runs after env resolution in every mode. Never throws, except from step 7.
    `console.log('Installing extension "<slug>" on team "<accountId>" required by package(s): "<packages joined by '",'>"')`
    (stdout); `POST <hostSiteUrl>/.netlify/functions/handler/on-install` with body `{"teamId":"<accountId>"}`, headers
    `netlify-token: <token>` and the §4.5 `User-Agent`. OK or 409 succeeds; other statuses fail silently.
-7. If any succeeded, extensions are fetched again (§4.5) and replace the list. A failure there escapes step 8, so
-   `resolveConfig` rejects with the §4.5 error **(quirk)**.
+7. If any succeeded, extensions are fetched again (§4.5) and replace the list.
 8. Any exception: `console.error('Failed to auto install extension(s): <message>', error)`, original list kept.
 
 ## 15. Mutations (`applyMutations`)
