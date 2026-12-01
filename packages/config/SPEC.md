@@ -341,7 +341,8 @@ with that error; when several fail, the first to reject wins.
 
 - getSite: `GET <scheme>://<host><pathPrefix>/sites/<siteId>`, with query `feature_flags=<siteFeatureFlagPrefix>` only
   when that option is set. Skipped without `siteId` (yields `{}`).
-- The response is used unchanged with `id` overwritten: `{ ...response, id: siteId }`. Every API field passes through.
+- The response is checked leniently (§18.4, description `site information from the Netlify API`), then used unchanged
+  with `id` overwritten: `{ ...response, id: siteId }`. Every API field passes through.
 - Failure: `Failed retrieving site data for site <siteId>: <msg>. <CTA>`, where `<msg>` is the error's message (the HTTP
   status text for HTTP errors) or `String(value)`.
 - Envelope: when all three succeed and `siteInfo.use_envelope` is truthy, a site-scoped envelope request (§13.4) is
@@ -349,10 +350,16 @@ with that error; when several fail, the first to reject wins.
   absent and discards the API's `build_settings.env`. On failure, `env` becomes `{}`. The replacement is visible in
   `result.siteInfo`.
 
+Lenient site shape (all optional, extra keys allowed): string `account_id`, `account_slug`, `id`, `name`, `ssl_url`;
+boolean `use_envelope`; `feature_flags`; `plugins[]` of `{ package, inputs?, pinned_version? }`; `build_settings` with
+nullable `base`, `cmd`, `dir`, `functions_dir`, `repo_url`, `base_rel_dir`, `env`.
+
 ### 4.4 API path: accounts
 
 - `GET …/accounts?minimal=true`, always made on the API path, even without `siteId`.
-- An array response is used unchanged. A non-array response gives `[]`.
+- An array response is checked leniently (description `accounts from the Netlify API`; each item requires
+  `slug: string`, and known fields such as `site_env`, `name`, `members_count` are typed) and used unchanged. A
+  non-array response gives `[]` silently.
 - Failure: `Failed retrieving user account: <msg>. <CTA>`.
 
 ### 4.5 Extensions request
@@ -431,7 +438,9 @@ surface unprefixed.
 
 - `cachedConfig` wins over `cachedConfigPath`. `cachedConfigPath` is read as UTF-8 JSON; read or parse failures are
   thrown raw (bug, no prefix).
-- The value is used unchanged.
+- The value is checked leniently (description `cached config`) against the §1.3 shape (nested values only checked to be
+  objects; `env` entries `{ sources: Source[], value: string }`; `api` not expected; extra keys allowed) and used
+  unchanged.
 - **Short-circuit**: if a cache was read and the raw `options.defaultConfig === undefined`, the result is
   `{ token: <option token>, ...cached, api: <fresh client or undefined> }`. No file read, no API request, no validation,
   no result debug logs; `context`, `branch` and other options are ignored.
@@ -1007,7 +1016,8 @@ Runs after env resolution in every mode. Never throws.
 4. `GET <EXTENSION_API_BASE_URL from process.env, default https://api.netlifysdk.com>/meta/auto-installable` (ignores
    `host` and `testOpts`). Failure:
    `console.error('Failed to fetch auto-installable extensions meta: <message>', error)` and empty metadata. The body is
-   used as is, expected to be an array of `{ slug, hostSiteUrl, packages }`.
+   checked leniently (description `auto-installable extensions from the extension API`; array of
+   `{ slug, hostSiteUrl: string, packages: string[] }`).
 5. Candidates: metadata entries whose `slug` is not installed and whose `packages` include a dependency.
 6. Per candidate in parallel:
    `console.log('Installing extension "<slug>" on team "<accountId>" required by package(s): "<packages joined by '",'>"')`
@@ -1188,11 +1198,19 @@ Blocks 2–5 are not printed on a cached short-circuit. Token and env values are
 
 ### 18.4 Warnings
 
-| Warning                                                         | §    |
-| --------------------------------------------------------------- | ---- |
-| UI plugin in a context                                          | 7.4  |
-| `\nWarning: some headers/redirects have syntax errors:…`        | 12.3 |
-| `\nWarning: the same header is set twice with different cases…` | 12.3 |
+Lenient checks log `Unexpected <description>, used as is:\n<issues>`, where `<issues>` is one block per issue:
+`✖ <message>\n  → at <path>` (e.g. `✖ Invalid input: expected record, received string\n  → at build.environment`). The
+checked value is used unchanged.
+
+| Warning                                                                         | §    |
+| ------------------------------------------------------------------------------- | ---- |
+| `Unexpected cached config, used as is:\n…`                                      | 5.6  |
+| `Unexpected site information from the Netlify API, used as is:\n…`              | 4.3  |
+| `Unexpected accounts from the Netlify API, used as is:\n…`                      | 4.4  |
+| `Unexpected auto-installable extensions from the extension API, used as is:\n…` | 14.4 |
+| UI plugin in a context                                                          | 7.4  |
+| `\nWarning: some headers/redirects have syntax errors:…`                        | 12.3 |
+| `\nWarning: the same header is set twice with different cases…`                 | 12.3 |
 
 ### 18.5 Output bypassing the logger
 
