@@ -176,7 +176,6 @@ All are user errors unless marked bug. `<prefix>` means §1.4.3 applies.
 | ---- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | 3.3  | `cwd` / `repositoryRoot` missing or not a directory                   | `Option 'cwd' points to a non-existing directory: <abs>` / `Option 'repositoryRoot' points to a non-existing directory: <abs>` |
 | 3.3  | other stat error (`ENOTDIR`, `EACCES`), non-string path               | raw error (bug)                                                                                                                |
-| 2.4  | `null` `defaultConfig.build` or `defaultConfig.build.environment`     | `TypeError` (bug)                                                                                                              |
 | 4.3  | getSite fails                                                         | `Failed retrieving site data for site <siteId>: <msg>. <CTA>`                                                                  |
 | 4.4  | accounts request fails                                                | `Failed retrieving user account: <msg>. <CTA>`                                                                                 |
 | 4.5  | extensions request fails                                              | `Failed retrieving extensions for site <siteId>: <msg>. <CTA>`                                                                 |
@@ -231,9 +230,8 @@ All are user errors unless marked bug. `<prefix>` means §1.4.3 applies.
 - A given `debug` (including `false`) wins.
 - Otherwise `debug` is true iff `combinedEnv.NETLIFY_BUILD_DEBUG` is truthy (any non-`''` string), or
   `defaultConfig.build.environment.NETLIFY_BUILD_DEBUG` (raw option, lowercase `build` only) is truthy. Any non-empty
-  string enables it, including `'false'` and `'0'` **(quirk)**. Non-object intermediate values read as absent, except
-  that a `null` `defaultConfig.build`, or a `null` `build.environment` when the env var is not set, throws a bug
-  `TypeError`, even when `debug` is given **(quirk)**.
+  string enables it, including `'false'` and `'0'` **(quirk)**. Non-object intermediate values read as absent and do not
+  throw.
 
 ### 2.5 `featureFlags`
 
