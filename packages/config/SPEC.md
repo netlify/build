@@ -193,6 +193,7 @@ All are user errors unless marked bug. `<prefix>` means §1.4.3 applies.
 | 7.4  | UI plugin in a non-matching context without inputs                    | `<prefix>` + text of §7.4                                                                                                      |
 | 10   | validation rule                                                       | `<prefix>Configuration property <label> <message>\n…` (§10.2)                                                                  |
 | 10.2 | error thrown while checking or formatting                             | `<prefix><that error's message>`                                                                                               |
+| 10.4 | schema mismatch with no rule message                                  | `<prefix>Configuration failed a check without an error message: <issues>`                                                      |
 | 15.3 | mutation of read-only property                                        | `"netlifyConfig.<prop>" is read-only.`                                                                                         |
 | 15.4 | mutation after its last event                                         | `"netlifyConfig.<prop>" cannot be modified after "<lastEvent>".`                                                               |
 | 14.3 | dev build plugin not a tarball                                        | `Extension <slug> contains unexpected build plugin URL: '<url>'. Build plugin URLs must end in '.tgz'.`                        |
@@ -819,6 +820,11 @@ Edge function declarations, N stage, each `edge_functions[i]`, after #53. `cache
 
 In edge function declarations, functions and `server`, `generator` is rejected in `netlify.toml` (#2–#5, contexts
 included) and accepted from `defaultConfig`, `inlineConfig` and mutations. The Frameworks API relies on this.
+
+### 10.4 Fallback
+
+A value that passes the rules but fails the internal typed shape (for example a `header` that is a `Date`) throws
+`Configuration failed a check without an error message: <issues>` (§18.4 issue format), as a user error.
 
 ## 11. Paths
 
