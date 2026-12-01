@@ -1226,7 +1226,7 @@ The result is printed as a JSON object on stdout.
   while numeric strings become numbers. A string flag without a value gives `''`, i.e. absent (`--config=` is ignored).
   Surrounding double quotes are stripped from values, so a JSON string literal cannot be passed.
 - `--featureFlags=a,b` gives `{ a: true, b: true }`: blank names skipped, others not trimmed (`a, b` gives `' b'`). No
-  way to pass `false`. A bare or repeated flag throws a bug `TypeError`. Without the flag, `{}`.
+  way to pass `false`. A non-string value gives `{}`. Without the flag, `{}`.
 - Invalid JSON or other flag validation failures print the usage and options, a blank line and the error to stderr, and
   exit 1 before resolution. `--help` prints to stdout and exits 0. `--version` prints the version of the host project's
   `package.json`, not this package's **(quirk)**.
@@ -1244,12 +1244,12 @@ The result is printed as a JSON object on stdout.
 
 ### 19.4 Exit codes
 
-| Outcome              | stderr                                        | Exit code |
-| -------------------- | --------------------------------------------- | --------- |
-| Success              | logs only                                     | 0         |
-| User error           | `error.message` only                          | 1         |
-| Flag parsing failure | usage + message                               | 1         |
-| Any other error      | `error.stack` (`undefined` for a non-`Error`) | 2         |
+| Outcome              | stderr                             | Exit code |
+| -------------------- | ---------------------------------- | --------- |
+| Success              | logs only                          | 0         |
+| User error           | `error.message` only               | 1         |
+| Flag parsing failure | usage + message                    | 1         |
+| Any other error      | `error.stack`, or the thrown value | 2         |
 
 Exit codes are set without forcing an exit, so large output is flushed. Buffered logs are lost on error.
 
