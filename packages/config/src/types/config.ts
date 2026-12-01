@@ -12,6 +12,8 @@ export interface FunctionConfig {
   deno_import_map?: string
   directory?: string
   external_node_modules?: string[]
+  /** Set by frameworks only, never in `netlify.toml`. */
+  generator?: string
   ignored_node_modules?: string[]
   included_files?: string[]
   /** In MB, or a string with a unit such as `"2gb"`. */
