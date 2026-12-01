@@ -185,10 +185,8 @@ All are user errors unless marked bug. `<prefix>` means §1.4.3 applies.
 | 6.5  | config file read fails                                                | `<prefix>Could not read configuration file\n<fs message>`                                                                      |
 | 6.6  | invalid backslash escape                                              | `<prefix>In netlify.toml, the following backslash should be escaped: <seq>\nThe following should be used instead: \<seq>`      |
 | 6.6  | TOML syntax error                                                     | `<prefix>Could not parse configuration file\n<parser message>`                                                                 |
-| 6.2  | non-string initial base (§6.2)                                        | `TypeError` (bug)                                                                                                              |
 | 6.4  | base not a directory                                                  | `<prefix>Base directory does not exist: <abs base>`                                                                            |
 | 11.2 | path outside R                                                        | `<prefix>Configuration property "<prop>" "<value>" must be inside the repository root directory.`                              |
-| 9.7  | `null` `functions['*']`                                               | `<prefix>TypeError` (bug)                                                                                                      |
 | 9.6  | duplicate plugin in one source                                        | `<prefix>Plugin "<pkg>" must not be specified twice in <place>`                                                                |
 | 7.4  | UI plugin in a non-matching context without inputs                    | `<prefix>` + text of §7.4                                                                                                      |
 | 10   | validation rule                                                       | `<prefix>Configuration property <label> <message>\n…` (§10.2)                                                                  |
@@ -483,7 +481,7 @@ baseRel, not the package directory; only defaults include `packagePath` (§11.3,
 
 The first pass's `configBase` is the inline `build.base` if it is not `undefined`, else `defaultConfig.build.base`,
 resolved as in §11.1 against R with prop name `build.base`. The file is not consulted. An inline `null` does not fall
-back to the default and gives `undefined`. A blank value gives `undefined`; a non-string one throws a bug `TypeError`.
+back to the default and gives `undefined`. A non-string or blank value gives `undefined`.
 
 ### 6.3 Second pass
 
@@ -682,7 +680,7 @@ After merging:
   `schedule`, `vcpu`, whose value is not a plain object, is moved into `'*'`. Existing `'*'` values win over moved ones.
   Any other key is a function name or glob, and so is one of those keys set to a plain object, since no property takes
   one: `[functions.generator]` defines a function named `generator`.
-- A `null` `'*'` throws a bug `TypeError`; another non-object `'*'` is spread.
+- A `null` `'*'` stays `null` for validation (§10.3 #27); a non-object `'*'` is spread.
 - `'*'.directory` is removed from `'*'`. Named entries come first, `'*'` last.
 - `functionsDirectory`: `'*'.directory` if not nullish, origin `config`; else `build.functions` if not nullish, origin
   `config-v1`; else an existing top-level `functionsDirectory` with its origin (for example `ui`); else a default
@@ -709,6 +707,7 @@ All other top-level keys (unknown properties, spread option indices, top-level `
 | PX  | pre-context    | each top-level source                                     |
 | PN  | pre-normalize  | merged config, before defaults and §9.5                   |
 | N   | post-normalize | normalized config                                         |
+| W   | lenient        | normalized config; warns only (§10.5)                     |
 
 - Only one error is reported. Earlier stages win. Within a stage, the first failing rule in table order wins; ties go to
   the first offending element in array-index or key order. An object failing a rule hides its children.
@@ -825,6 +824,15 @@ included) and accepted from `defaultConfig`, `inlineConfig` and mutations. The F
 
 A value that passes the rules but fails the internal typed shape (for example a `header` that is a `Date`) throws
 `Configuration failed a check without an error message: <issues>` (§18.4 issue format), as a user error.
+
+### 10.5 Lenient normalized-shape warning
+
+After N passes, the normalized config is checked against a loose shape (extra keys allowed): the §1.3.1 invariants, the
+types of §10.3, origins in `ui|config|default|inline` (`functionsDirectoryOrigin` also `config-v1|default-v1`), records
+for `build.environment`, `build.services`, `build.processing.*` and `dev`, `integrations[]` of
+`{ name: string, dev?: { path: string, force_run_in_build?: boolean } }`, a string `schedule` and finite numbers. On
+mismatch it logs `Unexpected configuration, used as is:\n<issues>`; the config is unchanged. Values valid under §10.3
+that still trigger it: an array or `false` `schedule`, `inputs: null`, a plugin origin outside the enum.
 
 ## 11. Paths
 
@@ -1213,6 +1221,7 @@ checked value is used unchanged.
 | `Unexpected cached config, used as is:\n…`                                      | 5.6  |
 | `Unexpected site information from the Netlify API, used as is:\n…`              | 4.3  |
 | `Unexpected accounts from the Netlify API, used as is:\n…`                      | 4.4  |
+| `Unexpected configuration, used as is:\n…`                                      | 10.5 |
 | `Unexpected auto-installable extensions from the extension API, used as is:\n…` | 14.4 |
 | UI plugin in a context                                                          | 7.4  |
 | `\nWarning: some headers/redirects have syntax errors:…`                        | 12.3 |
