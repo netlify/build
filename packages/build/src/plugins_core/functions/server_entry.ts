@@ -17,6 +17,14 @@ export const useServerAsFunction = (featureFlags?: FeatureFlags): boolean =>
 export const useServerStandalone = (featureFlags?: FeatureFlags): boolean =>
   featureFlags?.netlify_build_server_standalone === true
 
+// Some frameworks (like SvelteKit) already write files to .netlify/v1/server
+// that aren't a server, so we only look there when this flag is on.
+export const useFrameworkServer = (featureFlags?: FeatureFlags): boolean =>
+  featureFlags?.netlify_build_framework_server === true
+
+const getServerDirectories = (featureFlags?: FeatureFlags): string[] =>
+  useFrameworkServer(featureFlags) ? [SERVER_DIRECTORY, FRAMEWORKS_API_SERVER_PATH] : [SERVER_DIRECTORY]
+
 export interface ServerEntry {
   // Path of the server entrypoint.
   entryPath: string
@@ -47,23 +55,24 @@ const findServerEntryIn = async (packageRoot: string, relativeDirectory: string)
 }
 
 /**
- * Finds the server entrypoint, either in the user's server directory or in the
- * one frameworks write to. A project has one server, so it is a user error for
- * both directories to have an entrypoint.
+ * Finds the server entrypoint in the user's server directory or, with the
+ * framework server flag on, in the one frameworks write to. A project has one
+ * server, so it is a user error for both directories to have an entrypoint.
  */
 export const getServerEntry = async ({
   buildDir,
+  featureFlags,
   packagePath,
 }: {
   buildDir: string
+  featureFlags?: FeatureFlags
   packagePath?: string
 }): Promise<ServerEntry | undefined> => {
   const packageRoot = resolve(buildDir, packagePath ?? '')
 
-  const [userEntry, frameworkEntry] = await Promise.all([
-    findServerEntryIn(packageRoot, SERVER_DIRECTORY),
-    findServerEntryIn(packageRoot, FRAMEWORKS_API_SERVER_PATH),
-  ]).catch((error: unknown) => {
+  const [userEntry, frameworkEntry] = await Promise.all(
+    getServerDirectories(featureFlags).map((directory) => findServerEntryIn(packageRoot, directory)),
+  ).catch((error: unknown) => {
     addErrorInfo(error, { type: 'resolveConfig' })
 
     throw error
@@ -86,14 +95,16 @@ export const getServerEntry = async ({
 // command or by a plugin, so steps check it when they are about to run.
 export const hasServerDirectory = async ({
   buildDir,
+  featureFlags,
   packagePath,
 }: {
   buildDir: string
+  featureFlags?: FeatureFlags
   packagePath?: string
 }): Promise<boolean> => {
   const packageRoot = resolve(buildDir, packagePath ?? '')
   const exists = await Promise.all(
-    [SERVER_DIRECTORY, FRAMEWORKS_API_SERVER_PATH].map((directory) => pathExists(join(packageRoot, directory))),
+    getServerDirectories(featureFlags).map((directory) => pathExists(join(packageRoot, directory))),
   )
 
   return exists.some(Boolean)
