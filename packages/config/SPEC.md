@@ -258,9 +258,7 @@ All are user errors unless marked bug. `<prefix>` means §1.4.3 applies.
   (§4.2) and makes `result.env` `{}` (§13.1).
 - `buffer` truthy creates a fresh `{ stdout: [], stderr: [] }` returned as `result.logs` (§18.1).
 - `testOpts` is not validated; extra keys are ignored. Read fields: `env` (truthy: short site-data path even with an API
-  client, §4.2), `host` and `scheme` (override the API client's, §4.1, and select the extension API URL, §4.5), and
-  `setBaseUrl`, a function called with the `host`-derived extension API base URL whenever extensions are fetched with
-  `testOpts.host` set.
+  client, §4.2), `host` and `scheme` (override the API client's, §4.1, and select the extension API URL, §4.5).
 - `config`, `packagePath`, `accountId`, `scheme`, `pathPrefix`, `siteFeatureFlagPrefix`, `configMutationsOrigin`,
   `cachedConfig` and `cachedConfigPath` are forwarded unchanged.
 
