@@ -317,6 +317,17 @@ test('updateConfig() writes to outputConfigPath, leaving configPath as it is', a
   expect(parse(await readFile(outputConfigPath, 'utf8'))).toMatchObject({ build: { command: 'npm test' } })
 })
 
+test('updateConfig() writes redirects without their default values', async () => {
+  const paths = await writeSiteFiles({ _redirects: '/one /two\n/three /four 200\n' })
+
+  await updateConfig([COMMAND_MUTATION], { ...paths, ...CONTEXT })
+
+  expect(parse(await readFile(paths.configPath, 'utf8'))).toHaveProperty('redirects', [
+    { from: '/one', to: '/two' },
+    { from: '/three', to: '/four', status: 200 },
+  ])
+})
+
 test('restoreConfig() does nothing without config mutations', async () => {
   const paths = await writeSiteFiles({ 'netlify.toml': '[build]\ncommand = "changed"\n' })
 

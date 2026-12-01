@@ -56,3 +56,19 @@ test('Ignores a failure to fetch environment variables from the API', async () =
   expect(env.URL).toEqual({ sources: ['general'], value: 'test' })
   expect(env.UI_ENV_VAR).toBeUndefined()
 })
+
+test('Account variables cannot override read-only variables', async () => {
+  const { env } = (await new Fixture(import.meta.url, './fixtures/empty')
+    .withFlags({ token: 'test', siteId: 'test', branch: 'main' })
+    .runConfigServerAsObject([
+      { path: '/api/v1/sites/test', response: { account_slug: 'team' } },
+      {
+        path: '/api/v1/accounts',
+        response: [{ slug: 'team', site_env: { BRANCH: 'from account', ACCOUNT_VAR: 'from account' } }],
+      },
+      { path: '/site/test/integrations/safe', response: [] },
+    ])) as Result
+
+  expect(env.ACCOUNT_VAR).toEqual({ sources: ['account'], value: 'from account' })
+  expect(env.BRANCH).toEqual({ sources: ['general'], value: 'main' })
+})
