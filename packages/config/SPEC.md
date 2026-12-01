@@ -1036,9 +1036,8 @@ returns `inlineConfig` itself, whatever it is.
 
 The prop name joins the keys with `.`; a key becomes `*` when it is an integer number or when the name so far is
 `build.services`, `build.environment`, `functions` or `functions.*`. A string `'0'` stays `'0'`. A mutation is allowed
-only if its prop name is a key of this table; otherwise `"netlifyConfig.<prop>" is read-only.`
-(`"netlifyConfig." is read-only.` for `[]`). An inherited `Object.prototype` name such as `constructor` passes this
-check, then fails §15.4 with `"netlifyConfig.constructor" cannot be modified after "undefined".` **(quirk)**
+only if its prop name is an own key of this table; otherwise `"netlifyConfig.<prop>" is read-only.`
+(`"netlifyConfig." is read-only.` for `[]`).
 
 | Prop name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Last event    |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
