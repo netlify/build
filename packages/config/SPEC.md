@@ -241,12 +241,14 @@ All are user errors unless marked bug. `<prefix>` means §1.4.3 applies.
 - Flags read by this package: `use_cached_site_info` (§5.6), `use_cached_site_info_logging` (§5.6),
   `auto_install_required_extensions_v2` (§14.4).
 
-### 2.6 Source options that are not objects
+### 2.6 Shape checks on source options
 
-- A `defaultConfig` or `inlineConfig` that is not a plain object is used as the spread of its own entries, with no
-  warning: a string gives index-to-character keys, an array index-to-item keys, other primitives `{}`. Empty values
-  become `{}`.
+- After defaults, a `defaultConfig` or `inlineConfig` that is not a plain object logs the warning
+  `Unexpected defaultConfig option, which should be an object, spread into one` (or `inlineConfig`) and is replaced by
+  the spread of its own entries: a string gives index-to-character keys, an array index-to-item keys, other primitives
+  `{}`. Empty values become `{}` silently.
 - `configMutations` is not checked and is used as is.
+- Order: defaultConfig warning, inlineConfig warning, then the debug options log (§18.3).
 - Properties inside these objects are validated later (§10).
 
 ### 2.7 `mode`, `offline`, `buffer`, `testOpts`, pass-through
@@ -261,7 +263,7 @@ All are user errors unless marked bug. `<prefix>` means §1.4.3 applies.
 
 ### 2.8 Phase order
 
-1. Defaults, emptiness, logs object, debug options log.
+1. Defaults, emptiness, logs object, §2.6 warnings, debug options log.
 2. API client creation (§4.1).
 3. Cached config read; short-circuit return if applicable (§5.6). In that case §3 never runs: no git, no directory
    validation, and an invalid `cwd` does not error.
@@ -1196,11 +1198,12 @@ Blocks 2–5 are not printed on a cached short-circuit. Token and env values are
 
 ### 18.4 Warnings
 
-| Warning                                                         | §    |
-| --------------------------------------------------------------- | ---- |
-| UI plugin in a context                                          | 7.4  |
-| `\nWarning: some headers/redirects have syntax errors:…`        | 12.3 |
-| `\nWarning: the same header is set twice with different cases…` | 12.3 |
+| Warning                                                                                            | §    |
+| -------------------------------------------------------------------------------------------------- | ---- |
+| `Unexpected defaultConfig option, which should be an object, spread into one` (and `inlineConfig`) | 2.6  |
+| UI plugin in a context                                                                             | 7.4  |
+| `\nWarning: some headers/redirects have syntax errors:…`                                           | 12.3 |
+| `\nWarning: the same header is set twice with different cases…`                                    | 12.3 |
 
 ### 18.5 Output bypassing the logger
 

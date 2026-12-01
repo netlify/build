@@ -5,7 +5,7 @@ import { join } from 'path'
 import { fileURLToPath } from 'url'
 
 import { resolveConfig } from '@netlify/config'
-import { type ServerHandler, startServer } from '@netlify/testing'
+import { Fixture, type ServerHandler, startServer } from '@netlify/testing'
 import { expect, test } from 'vitest'
 
 // Inputs no rule checks are trusted and used as is.
@@ -56,4 +56,23 @@ test('An unexpected cached config is used as is', async () => {
   const result = await resolveConfig({ cachedConfigPath })
 
   expect(result).toMatchObject({ env: {}, custom: 'value' })
+})
+
+test('An inlineConfig that is not an object is spread, as it always has been, with a warning', async () => {
+  const { output } = await new Fixture(import.meta.url, './fixtures/base')
+    // Not a string, since yargs strips the quotes around a flag's value.
+    .withFlags({ inlineConfig: JSON.stringify(['a']) })
+    .runConfigBinary()
+
+  expect(output).toContain('Unexpected inlineConfig option, which should be an object, spread into one')
+  expect(output).toContain('"0": "a"')
+})
+
+test('Unexpected configMutations are used as is', async () => {
+  const output = await new Fixture(import.meta.url, './fixtures/base')
+    .withFlags({ configMutations: [{ keys: ['build', 'command'], value: 'test' }] })
+    .runWithConfig()
+
+  expect(output).not.toContain('Unexpected configMutations')
+  expect(output).toContain('"command": "test"')
 })
