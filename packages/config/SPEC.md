@@ -178,7 +178,6 @@ All are user errors unless marked bug. `<prefix>` means §1.4.3 applies.
 | 3.3  | other stat error (`ENOTDIR`, `EACCES`), non-string path               | raw error (bug)                                                                                                                |
 | 2.4  | `null` `defaultConfig.build` or `defaultConfig.build.environment`     | `TypeError` (bug)                                                                                                              |
 | 4.3  | getSite fails                                                         | `Failed retrieving site data for site <siteId>: <msg>. <CTA>`                                                                  |
-| 4.3  | `use_envelope` without `build_settings`                               | `TypeError` (bug)                                                                                                              |
 | 4.4  | accounts request fails                                                | `Failed retrieving user account: <msg>. <CTA>`                                                                                 |
 | 4.5  | extensions request fails                                              | `Failed retrieving extensions for site <siteId>: <msg>. <CTA>`                                                                 |
 | 5.6  | `cachedConfigPath` unreadable or not JSON                             | raw fs error / `SyntaxError` (bug)                                                                                             |
@@ -348,8 +347,8 @@ with that error; when several fail, the first to reject wins.
 - Failure: `Failed retrieving site data for site <siteId>: <msg>. <CTA>`, where `<msg>` is the error's message (the HTTP
   status text for HTTP errors) or `String(value)`.
 - Envelope: when all three succeed and `siteInfo.use_envelope` is truthy, a site-scoped envelope request (§13.4) is
-  made, and `siteInfo.build_settings.env` is set to its result, discarding the API's. Without `build_settings` (missing
-  or `null`) this throws a bug `TypeError`. On failure, `env` becomes `{}`. The replacement is visible in
+  made, and `siteInfo.build_settings = { ...siteInfo.build_settings, env: <result> }`. This creates `build_settings` if
+  absent and discards the API's `build_settings.env`. On failure, `env` becomes `{}`. The replacement is visible in
   `result.siteInfo`.
 
 ### 4.4 API path: accounts
