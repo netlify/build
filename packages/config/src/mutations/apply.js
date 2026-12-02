@@ -1,6 +1,6 @@
 import { throwUserError } from '../error.js'
 import { EVENTS } from '../events.js'
-import { WILDCARD_ALL, FUNCTION_CONFIG_PROPERTIES } from '../functions_config.js'
+import { WILDCARD_ALL, isTopLevelFunctionsProp } from '../functions_config.js'
 import { setProp } from '../utils/set.js'
 
 import { getPropName } from './config_prop_name.js'
@@ -40,7 +40,7 @@ const denormalizeFunctionsTopProps = function (
   value,
   [, key],
 ) {
-  return FUNCTION_CONFIG_PROPERTIES.has(key)
+  return isTopLevelFunctionsProp(key, value)
     ? {
         ...inlineConfig,
         functions: { ...functions, [WILDCARD_ALL]: { ...wildcardProps, [key]: value } },

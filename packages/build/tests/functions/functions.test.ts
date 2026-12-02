@@ -378,7 +378,10 @@ test('Functions: merges the [server] block of netlify.toml over the server confi
 
 test('Functions: writes the generator set through the Frameworks API to the manifests', async () => {
   const fixture = await new Fixture(import.meta.url, './fixtures/framework_generator_config')
-    .withFlags({ debug: false, featureFlags: { netlify_build_server_standalone: true } })
+    .withFlags({
+      debug: false,
+      featureFlags: { netlify_build_framework_server: true, netlify_build_server_standalone: true },
+    })
     .withCopyRoot()
 
   await fixture.runWithBuild()

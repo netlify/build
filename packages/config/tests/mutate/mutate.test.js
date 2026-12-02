@@ -159,6 +159,27 @@ test('Programmatic resolveConfig with configMutations', async () => {
   expect(config.build.functions).toBe(join(process.cwd(), 'new_functions'))
 })
 
+test('configMutations keep a function named after a functions property', async () => {
+  const { config } = await resolveConfig({
+    mode: 'cli',
+    context: 'production',
+    configMutations: [{ keys: ['functions', 'generator'], value: { memory: 2048 }, event: 'onBuild' }],
+  })
+
+  expect(config.functions.generator).toEqual({ memory: 2048 })
+  expect(config.functions['*'].generator).toBeUndefined()
+})
+
+test('configMutations apply a functions property to all functions', async () => {
+  const { config } = await resolveConfig({
+    mode: 'cli',
+    context: 'production',
+    configMutations: [{ keys: ['functions', 'generator'], value: 'my-framework@1.0.0', event: 'onBuild' }],
+  })
+
+  expect(config.functions['*'].generator).toBe('my-framework@1.0.0')
+})
+
 test('Programmatic resolveConfig with configMutations and defaultConfig', async () => {
   const { config } = await resolveConfig({
     mode: 'cli',

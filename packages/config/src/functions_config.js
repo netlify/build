@@ -37,9 +37,14 @@ export const normalizeFunctionsProps = function (
 // config properties. If not, it's simply a function with the same name
 // as one of the config properties.
 const normalizeFunctionsProp = (functions, [propName, propValue]) =>
-  isConfigProperty(propName) && !isConfigLeaf(propValue)
+  isTopLevelFunctionsProp(propName, propValue)
     ? { ...functions, [WILDCARD_ALL]: { [propName]: propValue, ...functions[WILDCARD_ALL] } }
     : { ...functions, [propName]: propValue }
+
+// Whether `functions.<propName>` is a property for all functions, rather than
+// the configuration of a function with that name. Configuration mutations
+// share it, so they put the value where normalization would.
+export const isTopLevelFunctionsProp = (propName, propValue) => isConfigProperty(propName) && !isConfigLeaf(propValue)
 
 const isConfigLeaf = (functionConfig) =>
   isPlainObj(functionConfig) && Object.keys(functionConfig).every(isConfigProperty)
