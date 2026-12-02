@@ -53,6 +53,13 @@ interface ServerConfig {
   excludedPath?: Many<`/${string}`, 'mutable'>
 
   /**
+   * Name and version of the framework that generated the server, such as
+   * `my-framework@1.0.0`. Only a framework can set it, through the Frameworks
+   * API.
+   */
+  generator?: string
+
+  /**
    * Glob patterns of additional files to include in the server's bundle,
    * relative to the base directory
    */

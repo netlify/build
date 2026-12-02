@@ -1710,6 +1710,25 @@ Valid syntax
     ]"
 `;
 
+exports[`functions.any.generator: not allowed in netlify.toml 1`] = `
+"When resolving config file packages/config/tests/validate/fixtures/functions_reserved_generator/netlify.toml:
+Configuration property functions.hello.generator can only be set by a framework, through the Frameworks API.
+
+Invalid syntax
+
+  [functions]
+
+    [functions.hello]
+    generator = "package-name@1.0.0"
+
+Valid syntax
+
+  [functions]
+
+    [functions.hello]
+    memory = "2gb""
+`;
+
 exports[`functions.deno_import_map: string 1`] = `
 "When resolving config file packages/config/tests/validate/fixtures/functions_deno_import_map/netlify.toml:
 Configuration property functions.*.deno_import_map must be a string.
@@ -1770,6 +1789,157 @@ Valid syntax
       "module-one",
       "module-two"
     ]"
+`;
+
+exports[`functions.generator: allowed as the name of a function 1`] = `
+"{
+  "accounts": [],
+  "branch": "branch",
+  "buildDir": "packages/config/tests/validate/fixtures/functions_named_generator",
+  "config": {
+    "build": {
+      "environment": {},
+      "processing": {
+        "css": {},
+        "html": {},
+        "images": {},
+        "js": {}
+      },
+      "publish": "packages/config/tests/validate/fixtures/functions_named_generator",
+      "publishOrigin": "default",
+      "services": {}
+    },
+    "functions": {
+      "*": {},
+      "generator": {
+        "memory": 2048
+      }
+    },
+    "headers": [],
+    "plugins": [],
+    "redirects": []
+  },
+  "configPath": "packages/config/tests/validate/fixtures/functions_named_generator/netlify.toml",
+  "context": "production",
+  "env": {
+    "BRANCH": {
+      "sources": [
+        "general"
+      ],
+      "value": "branch"
+    },
+    "BUILD_ID": {
+      "sources": [
+        "general"
+      ],
+      "value": "0"
+    },
+    "CACHED_COMMIT_REF": {
+      "sources": [
+        "general"
+      ],
+      "value": "HEXADECIMAL_ID"
+    },
+    "COMMIT_REF": {
+      "sources": [
+        "general"
+      ],
+      "value": "HEXADECIMAL_ID"
+    },
+    "CONTEXT": {
+      "sources": [
+        "general"
+      ],
+      "value": "production"
+    },
+    "DEPLOY_ID": {
+      "sources": [
+        "general"
+      ],
+      "value": "0"
+    },
+    "DEPLOY_PRIME_URL": {
+      "sources": [
+        "general"
+      ],
+      "value": "https://branch--site-name.netlify.app"
+    },
+    "DEPLOY_URL": {
+      "sources": [
+        "general"
+      ],
+      "value": "https://0--site-name.netlify.app"
+    },
+    "GATSBY_TELEMETRY_DISABLED": {
+      "sources": [
+        "general"
+      ],
+      "value": "1"
+    },
+    "HEAD": {
+      "sources": [
+        "general"
+      ],
+      "value": "branch"
+    },
+    "LANG": {
+      "sources": [
+        "general"
+      ],
+      "value": "en_US.UTF-8"
+    },
+    "LANGUAGE": {
+      "sources": [
+        "general"
+      ],
+      "value": "en_US:en"
+    },
+    "LC_ALL": {
+      "sources": [
+        "general"
+      ],
+      "value": "en_US.UTF-8"
+    },
+    "NETLIFY_LOCAL": {
+      "sources": [
+        "general"
+      ],
+      "value": "true"
+    },
+    "NEXT_TELEMETRY_DISABLED": {
+      "sources": [
+        "general"
+      ],
+      "value": "1"
+    },
+    "PULL_REQUEST": {
+      "sources": [
+        "general"
+      ],
+      "value": "false"
+    }
+  },
+  "headersPath": "packages/config/tests/validate/fixtures/functions_named_generator/_headers",
+  "integrations": [],
+  "redirectsPath": "packages/config/tests/validate/fixtures/functions_named_generator/_redirects",
+  "repositoryRoot": "packages/config/tests/validate/fixtures/functions_named_generator",
+  "siteInfo": {}
+}"
+`;
+
+exports[`functions.generator: not allowed in netlify.toml 1`] = `
+"When resolving config file packages/config/tests/validate/fixtures/functions_reserved_generator_all/netlify.toml:
+Configuration property functions.generator can only be set by a framework, through the Frameworks API.
+
+Invalid syntax
+
+  [functions]
+  generator = "package-name@1.0.0"
+
+Valid syntax
+
+  [functions]
+  memory = "2gb""
 `;
 
 exports[`functions.ignored_node_modules: array of strings 1`] = `
@@ -2123,6 +2293,22 @@ Valid syntax
     "/external/path",
     "/external/path"
   ]"
+`;
+
+exports[`server.generator: not allowed in netlify.toml 1`] = `
+"When resolving config file packages/config/tests/validate/fixtures/server_reserved_generator/netlify.toml:
+Configuration property server.generator can only be set by a framework, through the Frameworks API.
+
+Invalid syntax
+
+  [server]
+  generator = "package-name@1.0.0"
+
+Valid syntax
+
+  [server]
+  path = "/external/path"
+  size = "small""
 `;
 
 exports[`server.includedFiles: an array of strings 1`] = `

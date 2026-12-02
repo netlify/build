@@ -50,6 +50,8 @@ export const FUNCTION_CONFIG_PROPERTIES = new Set([
   'deno_import_map',
   'directory',
   'external_node_modules',
+  // Only the Frameworks API can set it, which `CONFIG_FILE_VALIDATIONS` enforces.
+  'generator',
   'ignored_node_modules',
   'included_files',
   'memory',

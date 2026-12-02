@@ -34,6 +34,7 @@ interface ManifestFunction {
 interface ManifestServer {
   bundler?: string
   excludedRoutes?: Route[]
+  generator?: string
   instanceSize?: string
   mainFile: string
   path: string
@@ -102,6 +103,7 @@ export const createServerManifest = async ({ path, server }: { path: string; ser
 const formatServerForManifest = ({
   bundler,
   excludedRoutes,
+  generator,
   instanceSize,
   mainFile,
   path,
@@ -113,6 +115,7 @@ const formatServerForManifest = ({
 }: ServerResult): ManifestServer => {
   const server: ManifestServer = {
     bundler,
+    generator,
     instanceSize,
     mainFile,
     path: resolve(path),

@@ -79,6 +79,7 @@ const MUTABLE_PROPS = {
   redirects: { lastEvent: 'onPostBuild' },
   server: { lastEvent: 'onBuild' },
   'server.excludedPath': { lastEvent: 'onBuild' },
+  'server.generator': { lastEvent: 'onBuild' },
   'server.includedFiles': { lastEvent: 'onBuild' },
   'server.path': { lastEvent: 'onBuild' },
   'server.region': { lastEvent: 'onBuild' },

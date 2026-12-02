@@ -48,6 +48,9 @@ const isValidFunctionMemory = (value) => {
 }
 
 const SERVER_PROPERTIES = ['excludedPath', 'includedFiles', 'path', 'region', 'scale', 'size']
+// Properties that only platform-generated configuration, such as the
+// Frameworks API, can set, never the user's `netlify.toml`.
+const SERVER_INTERNAL_PROPERTIES = ['generator']
 const SERVER_REGIONS = ['cmh', 'fra']
 const SERVER_SIZES = ['small', 'medium', 'large']
 const SERVER_SCALE_PROPERTIES = ['min', 'max']
@@ -83,6 +86,7 @@ export const PRE_CASE_NORMALIZE_VALIDATIONS = [
 ]
 
 const edgeFunctionsUserProperties = validProperties(EDGE_FUNCTIONS_PROPERTIES, [])
+const FRAMEWORKS_ONLY_MESSAGE = 'can only be set by a framework, through the Frameworks API.'
 
 // Validations performed only on the user's configuration file (`netlify.toml`),
 // i.e. not on configuration coming from other origins such as the UI, the CLI,
@@ -99,6 +103,26 @@ export const CONFIG_FILE_VALIDATIONS = [
     // the ones surfacing a meaningful error.
     check: (edgeFunction) => !isPlainObj(edgeFunction) || edgeFunctionsUserProperties.check(edgeFunction),
     example: () => ({ edge_functions: [{ path: '/hello', function: 'hello' }] }),
+  },
+  {
+    property: 'server.generator',
+    check: () => false,
+    message: FRAMEWORKS_ONLY_MESSAGE,
+    example: () => ({ server: { path: '/api/*', size: 'small' } }),
+  },
+  // The first validation covers the shorthand for all functions, unless
+  // `generator` is the name of a function.
+  {
+    property: 'functions.generator',
+    check: isPlainObj,
+    message: FRAMEWORKS_ONLY_MESSAGE,
+    example: () => ({ functions: { memory: '2gb' } }),
+  },
+  {
+    property: 'functions.*.generator',
+    check: () => false,
+    message: FRAMEWORKS_ONLY_MESSAGE,
+    example: (value, key, prevPath) => ({ functions: { [prevPath[1]]: { memory: '2gb' } } }),
   },
 ]
 
@@ -363,6 +387,14 @@ export const POST_NORMALIZE_VALIDATIONS = [
     }),
   },
   {
+    property: 'functions.*.generator',
+    check: isString,
+    message: 'must be a string.',
+    example: (value, key, prevPath) => ({
+      functions: { [prevPath[1]]: { generator: 'my-framework@1.0.0' } },
+    }),
+  },
+  {
     property: 'functions.*.schedule',
     check: isValidCronExpression,
     message: 'must be a valid cron expression (see https://ntl.fyi/cron-syntax).',
@@ -387,7 +419,10 @@ export const POST_NORMALIZE_VALIDATIONS = [
   },
   {
     property: 'server',
-    ...validProperties(SERVER_PROPERTIES, []),
+    // This runs on the merged configuration, which may include properties from
+    // the Frameworks API. They are accepted but not listed, since users can't
+    // set them: `CONFIG_FILE_VALIDATIONS` rejects them in `netlify.toml`.
+    ...validProperties(SERVER_PROPERTIES, SERVER_INTERNAL_PROPERTIES),
     example: () => ({ server: { path: '/api/*', size: 'small' } }),
   },
   {
@@ -401,6 +436,12 @@ export const POST_NORMALIZE_VALIDATIONS = [
     check: isServerPaths,
     message: 'must be a path starting with "/", or an array of them.',
     example: () => ({ server: { path: '/api/*', excludedPath: ['/api/internal', '/api/admin/*'] } }),
+  },
+  {
+    property: 'server.generator',
+    check: isString,
+    message: 'must be a string.',
+    example: () => ({ server: { generator: 'my-framework@1.0.0' } }),
   },
   {
     property: 'server.includedFiles',
