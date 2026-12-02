@@ -163,7 +163,9 @@ test('configMutations keep a function named after a functions property', async (
   const { config } = await resolveConfig({
     mode: 'cli',
     context: 'production',
-    configMutations: [{ keys: ['functions', 'generator'], value: { background: true, memory: 2048 }, event: 'onBuild' }],
+    configMutations: [
+      { keys: ['functions', 'generator'], value: { background: true, memory: 2048 }, event: 'onBuild' },
+    ],
   })
 
   expect(config.functions.generator).toEqual({ background: true, memory: 2048 })
