@@ -25,6 +25,7 @@ const ALLOWED_PROPERTIES = [
   ['images', 'remote_images'],
   ['redirects'],
   ['server', 'excludedPath'],
+  ['server', 'generator'],
   ['server', 'includedFiles'],
   ['server', 'path'],
   ['server', 'region'],

@@ -376,6 +376,27 @@ test('Functions: merges the [server] block of netlify.toml over the server confi
   zipServerSpy.mockRestore()
 })
 
+test('Functions: writes the generator set through the Frameworks API to the manifests', async () => {
+  const fixture = await new Fixture(import.meta.url, './fixtures/framework_generator_config')
+    .withFlags({
+      debug: false,
+      featureFlags: { netlify_build_framework_server: true, netlify_build_server_standalone: true },
+    })
+    .withCopyRoot()
+
+  await fixture.runWithBuild()
+
+  const { functions } = await importJsonFile<FunctionsManifest>(
+    resolve(fixture.repositoryRoot, '.netlify/functions/manifest.json'),
+  )
+  const { server } = await importJsonFile<ServerManifest>(
+    resolve(fixture.repositoryRoot, '.netlify/server/manifest.json'),
+  )
+
+  expect(functions.find(({ name }) => name === 'framework')?.generator).toBe('my-framework@1.0.0')
+  expect(server.generator).toBe('my-framework@1.0.0')
+})
+
 test('Functions: bundles a standalone Netlify Server alongside the functions, into separate outputs', async () => {
   const fixture = await new Fixture(import.meta.url, './fixtures/server_and_functions')
     .withFlags({ debug: false, featureFlags: { netlify_build_server_standalone: true } })

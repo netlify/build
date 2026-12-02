@@ -35,6 +35,7 @@ const KNOWN_DIFFERENCES: Partial<Record<string, string>> = {
 
   // Cases where the schema is deliberately stricter.
   'normalize/fixtures/function_config_ambiguous': 'rejects functions named after a functions property',
+  'validate/fixtures/functions_named_generator': 'rejects functions named after a functions property',
   'parse/fixtures/headers_field_error': 'rejects invalid headers, which Netlify ignores with a warning',
 }
 
