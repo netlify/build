@@ -105,6 +105,13 @@
   * dependencies
     * @netlify/config bumped from ^20.8.0 to ^20.8.1
 
+## [37.9.0](https://github.com/netlify/build/compare/build-v37.8.0...build-v37.9.0) (2026-12-01)
+
+
+### Features
+
+* put framework-generated Netlify Servers behind a feature flag ([#7325](https://github.com/netlify/build/issues/7325)) ([4ff8ee1](https://github.com/netlify/build/commit/4ff8ee171b3b2a4e06058b14363342c7173d28bf))
+
 ## [37.8.0](https://github.com/netlify/build/compare/build-v37.7.6...build-v37.8.0) (2026-11-25)
 
 
