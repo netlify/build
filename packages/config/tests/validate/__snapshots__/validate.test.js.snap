@@ -1812,6 +1812,7 @@ exports[`functions.generator: allowed as the name of a function 1`] = `
     "functions": {
       "*": {},
       "generator": {
+        "background": true,
         "memory": 2048
       }
     },

@@ -31,20 +31,14 @@ export const normalizeFunctionsProps = function (
 //   "*": { "external_node_modules": ["one"] },
 //   "my-function": { "external_node_modules": ["two"] }
 // }
-// If `prop` is one of `configProperties``, we might be dealing with a
-// top-level property (i.e. one that targets all functions). We consider
-// that to be the case if the value is an object where all keys are also
-// config properties. If not, it's simply a function with the same name
-// as one of the config properties.
+// A functions property targets all functions, unless its value is an object:
+// no property takes one, so it's a function with the same name.
 const normalizeFunctionsProp = (functions, [propName, propValue]) =>
   isTopLevelFunctionsProp(propName, propValue)
     ? { ...functions, [WILDCARD_ALL]: { [propName]: propValue, ...functions[WILDCARD_ALL] } }
     : { ...functions, [propName]: propValue }
 
-export const isTopLevelFunctionsProp = (propName, propValue) => isConfigProperty(propName) && !isConfigLeaf(propValue)
-
-const isConfigLeaf = (functionConfig) =>
-  isPlainObj(functionConfig) && Object.keys(functionConfig).every(isConfigProperty)
+export const isTopLevelFunctionsProp = (propName, propValue) => isConfigProperty(propName) && !isPlainObj(propValue)
 
 const isConfigProperty = (propName) => FUNCTION_CONFIG_PROPERTIES.has(propName)
 
