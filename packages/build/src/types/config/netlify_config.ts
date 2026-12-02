@@ -52,11 +52,7 @@ interface ServerConfig {
    */
   excludedPath?: Many<`/${string}`, 'mutable'>
 
-  /**
-   * Name and version of the framework that generated the server, such as
-   * `my-framework@1.0.0`. Only a framework can set it, through the Frameworks
-   * API.
-   */
+  /** The framework that generated the server, e.g. `my-framework@1.0.0`. */
   generator?: string
 
   /**

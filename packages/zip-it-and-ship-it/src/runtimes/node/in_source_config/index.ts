@@ -101,8 +101,6 @@ export type InSourceConfig = z.infer<typeof inSourceConfig>
 export const serverConfig = z
   .object({
     excludedPath: paths,
-    // Names the framework that emitted the server. Only a framework sets it, in
-    // the entry file or through the Frameworks API, never `netlify.toml`.
     generator: z.string().optional(),
     includedFiles: z.array(z.string()).optional(),
     path: paths,

@@ -48,8 +48,7 @@ const isValidFunctionMemory = (value) => {
 }
 
 const SERVER_PROPERTIES = ['excludedPath', 'includedFiles', 'path', 'region', 'scale', 'size']
-// Properties that only platform-generated configuration, such as the
-// Frameworks API, can set, never the user's `netlify.toml`.
+// Set only through the Frameworks API.
 const SERVER_INTERNAL_PROPERTIES = ['generator']
 const SERVER_REGIONS = ['cmh', 'fra']
 const SERVER_SIZES = ['small', 'medium', 'large']
@@ -110,8 +109,7 @@ export const CONFIG_FILE_VALIDATIONS = [
     message: FRAMEWORKS_ONLY_MESSAGE,
     example: () => ({ server: { path: '/api/*', size: 'small' } }),
   },
-  // The first validation covers the shorthand for all functions, unless
-  // `generator` is the name of a function.
+  // An object means a function named `generator`.
   {
     property: 'functions.generator',
     check: isPlainObj,
@@ -419,9 +417,6 @@ export const POST_NORMALIZE_VALIDATIONS = [
   },
   {
     property: 'server',
-    // This runs on the merged configuration, which may include properties from
-    // the Frameworks API. They are accepted but not listed, since users can't
-    // set them: `CONFIG_FILE_VALIDATIONS` rejects them in `netlify.toml`.
     ...validProperties(SERVER_PROPERTIES, SERVER_INTERNAL_PROPERTIES),
     example: () => ({ server: { path: '/api/*', size: 'small' } }),
   },

@@ -41,9 +41,6 @@ const normalizeFunctionsProp = (functions, [propName, propValue]) =>
     ? { ...functions, [WILDCARD_ALL]: { [propName]: propValue, ...functions[WILDCARD_ALL] } }
     : { ...functions, [propName]: propValue }
 
-// Whether `functions.<propName>` is a property for all functions, rather than
-// the configuration of a function with that name. Configuration mutations
-// share it, so they put the value where normalization would.
 export const isTopLevelFunctionsProp = (propName, propValue) => isConfigProperty(propName) && !isConfigLeaf(propValue)
 
 const isConfigLeaf = (functionConfig) =>
@@ -55,7 +52,6 @@ export const FUNCTION_CONFIG_PROPERTIES = new Set([
   'deno_import_map',
   'directory',
   'external_node_modules',
-  // Only the Frameworks API can set it, which `CONFIG_FILE_VALIDATIONS` enforces.
   'generator',
   'ignored_node_modules',
   'included_files',

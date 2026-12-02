@@ -5,9 +5,7 @@ type FunctionsObject = {
    * marks the function as a [background function](https://docs.netlify.com/functions/background-functions/), which is invoked asynchronously and can run for up to 15 minutes.
    */
   background?: boolean
-  /**
-   * the name and version of the framework that generated the function (e.g. `"my-framework@1.0.0"`). Only a framework can set it, through the Frameworks API.
-   */
+  /** the framework that generated the function, e.g. `my-framework@1.0.0`. */
   generator?: string
   /**
    * a list of additional paths to include in the function bundle. Although our build system includes statically referenced files (like `import * from "./some-file.js"`) by default, `included_files` lets you specify additional files or directories and reference them dynamically in function code. You can use `*` to match any character or prefix an entry with `!` to exclude files. Paths are relative to the [base directory](https://docs.netlify.com/configure-builds/get-started/#definitions-1).
