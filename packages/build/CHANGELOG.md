@@ -105,6 +105,22 @@
   * dependencies
     * @netlify/config bumped from ^20.8.0 to ^20.8.1
 
+## [37.10.0](https://github.com/netlify/build/compare/build-v37.9.0...build-v37.10.0) (2026-12-02)
+
+
+### Features
+
+* generator support for frameworks in Netlify Server and Functions ([#7329](https://github.com/netlify/build/issues/7329)) ([b8117e0](https://github.com/netlify/build/commit/b8117e01b69a054bb267dcd4fd833517d6f746b3))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/config bumped from ^25.7.0 to ^25.8.0
+    * @netlify/functions-utils bumped from ^7.1.22 to ^7.1.23
+    * @netlify/zip-it-and-ship-it bumped from 16.6.0 to 16.7.0
+
 ## [37.9.0](https://github.com/netlify/build/compare/build-v37.8.0...build-v37.9.0) (2026-12-01)
 
 
