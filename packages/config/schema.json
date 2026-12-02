@@ -303,6 +303,10 @@
             "type": "string"
           }
         },
+        "generator": {
+          "not": {},
+          "description": "Reserved for frameworks, which set it through the Frameworks API. It can't be set in `netlify.toml`."
+        },
         "ignored_node_modules": {
           "type": "array",
           "description": "List of Node.js modules to leave out of the function bundle.",

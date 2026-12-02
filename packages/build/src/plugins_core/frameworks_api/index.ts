@@ -6,6 +6,7 @@ import { mergeConfigs } from '@netlify/config'
 import type { NetlifyConfig } from '../../index.js'
 import { getConfigMutations } from '../../plugins/child/diff.js'
 import { DEPLOY_CONFIG_DIST_PATH, FRAMEWORKS_API_SKEW_PROTECTION_PATH } from '../../utils/frameworks_api.js'
+import { useFrameworkServer } from '../functions/server_entry.js'
 import { CoreStep, CoreStepFunction } from '../types.js'
 
 import { loadSkewProtectionConfig } from './skew_protection.js'
@@ -24,6 +25,7 @@ const ALLOWED_PROPERTIES = [
   ['images', 'remote_images'],
   ['redirects'],
   ['server', 'excludedPath'],
+  ['server', 'generator'],
   ['server', 'includedFiles'],
   ['server', 'path'],
   ['server', 'region'],
@@ -66,6 +68,7 @@ const handleSkewProtection = async (buildDir: string, packagePath?: string) => {
 
 const coreStep: CoreStepFunction = async function ({
   buildDir,
+  featureFlags,
   netlifyConfig,
   packagePath,
   systemLog = () => {
@@ -110,9 +113,11 @@ const coreStep: CoreStepFunction = async function ({
     concatenateArrays: true,
   }) as Partial<NetlifyConfig>
 
-  // Each server setting in the user's config replaces the framework's, arrays
-  // such as `path` included.
-  if (server !== undefined) {
+  if (server !== undefined && !useFrameworkServer(featureFlags)) {
+    systemLog('Discarding server config from the Frameworks API because framework servers are off')
+  } else if (server !== undefined) {
+    // Each server setting in the user's config replaces the framework's, arrays
+    // such as `path` included.
     newConfig.server = (mergeConfigs([{ server }, { server: netlifyConfig.server }]) as Partial<NetlifyConfig>).server
 
     // We replace `scale` as a whole, so `min` and `max` come from the same source.

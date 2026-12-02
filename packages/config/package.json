@@ -1,6 +1,6 @@
 {
   "name": "@netlify/config",
-  "version": "25.7.0",
+  "version": "25.8.1",
   "description": "Netlify config module",
   "type": "module",
   "exports": {
@@ -62,7 +62,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@netlify/api": "^15.1.6",
+    "@netlify/api": "^15.1.7",
     "@netlify/headers-parser": "^10.1.1",
     "@netlify/redirect-parser": "^16.1.1",
     "cron-parser": "^5.0.0",

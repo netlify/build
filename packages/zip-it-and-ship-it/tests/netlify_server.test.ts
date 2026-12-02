@@ -512,6 +512,25 @@ export const config = { size: '${size}' }
     expect(result.size).not.toBe(size)
   })
 
+  test('Writes the generator to the manifest', async () => {
+    const { manifest, result } = await bundleSource(
+      'index.mjs',
+      `${FRAMEWORK_SERVER}
+export const config = { generator: '@astrojs/netlify@7.0.0' }
+`,
+    )
+
+    expect(manifest.server.generator).toBe('@astrojs/netlify@7.0.0')
+    expect(result.generator).toBe('@astrojs/netlify@7.0.0')
+  })
+
+  test('Leaves the generator to the deploy backend when the config sets none', async () => {
+    const { manifest, result } = await bundleSource('index.mjs', FRAMEWORK_SERVER)
+
+    expect(manifest.server.generator).toBeUndefined()
+    expect(result.generator).toBeUndefined()
+  })
+
   test('Accepts the server sizes in any casing', async () => {
     const { manifest } = await bundleSource(
       'index.mjs',
@@ -751,6 +770,24 @@ createServer((_req, res) => res.end('hello')).listen(process.env.PORT)
     expect(manifest.server.routes?.map(({ pattern }) => pattern)).toEqual(['/api/*', '/auth/login'])
     expect(manifest.server.routes?.every(({ prefer_static: preferStatic }) => preferStatic)).toBe(true)
     expect(manifest.server.excludedRoutes?.map(({ pattern }) => pattern)).toEqual(['/api/internal'])
+  })
+
+  test('Applies the generator from the configuration', async () => {
+    const { manifest, result } = await bundleWithConfig(FRAMEWORK_SERVER, { generator: 'my-framework@1.0.0' })
+
+    expect(manifest.server.generator).toBe('my-framework@1.0.0')
+    expect(result.generator).toBe('my-framework@1.0.0')
+  })
+
+  test('Prefers the generator in the entry file to the one from the configuration', async () => {
+    const { manifest } = await bundleWithConfig(
+      `${FRAMEWORK_SERVER}
+export const config = { generator: 'in-source@2.0.0' }
+`,
+      { generator: 'from-config@1.0.0' },
+    )
+
+    expect(manifest.server.generator).toBe('in-source@2.0.0')
   })
 
   test('Applies the scale from the configuration', async () => {

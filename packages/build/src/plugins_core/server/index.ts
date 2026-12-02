@@ -20,7 +20,7 @@ const coreStep: CoreStepFunction = async function ({
   repositoryRoot,
   systemLog,
 }) {
-  const serverEntry = await getServerEntry({ buildDir, packagePath })
+  const serverEntry = await getServerEntry({ buildDir, featureFlags, packagePath })
 
   if (serverEntry === undefined) {
     return {}
@@ -85,7 +85,7 @@ const shouldBundleServer = async function ({
   featureFlags?: FeatureFlags
   packagePath?: string
 }) {
-  return useServerStandalone(featureFlags) && (await hasServerDirectory({ buildDir, packagePath }))
+  return useServerStandalone(featureFlags) && (await hasServerDirectory({ buildDir, featureFlags, packagePath }))
 }
 
 export const bundleServer = {

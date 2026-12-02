@@ -76,6 +76,22 @@
   * dependencies
     * netlify bumped from ^13.1.8 to ^13.1.9
 
+## [25.8.1](https://github.com/netlify/build/compare/config-v25.8.0...config-v25.8.1) (2026-12-02)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/api bumped from ^15.1.6 to ^15.1.7
+
+## [25.8.0](https://github.com/netlify/build/compare/config-v25.7.0...config-v25.8.0) (2026-12-02)
+
+
+### Features
+
+* generator support for frameworks in Netlify Server and Functions ([#7329](https://github.com/netlify/build/issues/7329)) ([b8117e0](https://github.com/netlify/build/commit/b8117e01b69a054bb267dcd4fd833517d6f746b3))
+
 ## [25.7.0](https://github.com/netlify/build/compare/config-v25.6.2...config-v25.7.0) (2026-11-25)
 
 

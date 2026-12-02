@@ -101,6 +101,7 @@ export type InSourceConfig = z.infer<typeof inSourceConfig>
 export const serverConfig = z
   .object({
     excludedPath: paths,
+    generator: z.string().optional(),
     includedFiles: z.array(z.string()).optional(),
     path: paths,
     region: serverRegion.optional(),

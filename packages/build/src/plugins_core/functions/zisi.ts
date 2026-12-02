@@ -93,6 +93,7 @@ export const normalizeFunctionConfig = ({
   nodeVersion: string | undefined
 }): FunctionConfig => ({
   externalNodeModules: functionConfig.external_node_modules,
+  generator: functionConfig.generator,
   includedFiles: functionConfig.included_files,
   name: functionConfig.name,
   includedFilesBasePath: buildDir,
