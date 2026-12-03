@@ -63,6 +63,19 @@ test('An unexpected cached config is used as is, with a warning', async () => {
   expect(warn.mock.calls.flat().join('\n')).toContain('Unexpected cached config, used as is')
 })
 
+test('A cached config with environment variable sources added by netlify-cli is used without a warning', async () => {
+  const result = await resolveConfig({ cwd: FIXTURE_DIR, repositoryRoot: FIXTURE_DIR })
+  // netlify-cli adds `.env` file variables to its cached config before passing it to `@netlify/build`.
+  const env = { ...result.env, FROM_DOTENV: { sources: ['.env file', 'general'], value: 'value' } }
+  const cachedConfig: unknown = JSON.parse(JSON.stringify({ ...result, env }))
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+
+  const cached = await resolveConfig({ cachedConfig } as Parameters<typeof resolveConfig>[0])
+
+  expect(cached.env['FROM_DOTENV']).toEqual({ sources: ['.env file', 'general'], value: 'value' })
+  expect(warn).not.toHaveBeenCalled()
+})
+
 test('An inlineConfig that is not an object is spread, as it always has been, with a warning', async () => {
   const { output } = await new Fixture(import.meta.url, './fixtures/base')
     // Not a string, since yargs strips the quotes around a flag's value.

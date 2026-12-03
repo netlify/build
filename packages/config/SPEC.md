@@ -107,8 +107,6 @@ After a full resolution the result object has exactly these 15 own keys, in this
 | `api`            | API client \| undefined                               | Present iff a token is present and `offline` is not true (§4.1) |
 | `logs`           | `{ stdout: string[], stderr: string[] }` \| undefined | Only with `buffer` (§18.1); `stdout` is always `[]`             |
 
-`context` can be `undefined` through the whitespace quirk of §2.3; `branch` only if git prints blank output (§3.2).
-
 The result is a plain mutable object; consumers assign into it and into `config`.
 
 A cached short-circuit (§5.6) returns a different object: `{ token, ...cached, api }`.
@@ -172,41 +170,40 @@ directory, or adds headers and redirects has its `message` prefixed in place wit
 
 All are user errors unless marked bug. `<prefix>` means §1.4.3 applies.
 
-| §    | Condition                                                             | Message                                                                                                                        |
-| ---- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| 3.3  | `cwd` / `repositoryRoot` missing or not a directory                   | `Option 'cwd' points to a non-existing directory: <abs>` / `Option 'repositoryRoot' points to a non-existing directory: <abs>` |
-| 3.3  | other stat error (`ENOTDIR`, `EACCES`), non-string path               | raw error (bug)                                                                                                                |
-| 4.3  | getSite fails                                                         | `Failed retrieving site data for site <siteId>: <msg>. <CTA>`                                                                  |
-| 4.4  | accounts request fails                                                | `Failed retrieving user account: <msg>. <CTA>`                                                                                 |
-| 4.5  | extensions request fails                                              | `Failed retrieving extensions for site <siteId>: <msg>. <CTA>`                                                                 |
-| 5.6  | `cachedConfigPath` unreadable or not JSON                             | raw fs error / `SyntaxError` (bug)                                                                                             |
-| 5.2  | `siteInfo.build_settings === null` without envelope                   | `TypeError` (bug)                                                                                                              |
-| 6.5  | chosen config file does not exist                                     | `<prefix>Configuration file does not exist`                                                                                    |
-| 6.5  | config file read fails                                                | `<prefix>Could not read configuration file\n<fs message>`                                                                      |
-| 6.6  | invalid backslash escape                                              | `<prefix>In netlify.toml, the following backslash should be escaped: <seq>\nThe following should be used instead: \<seq>`      |
-| 6.6  | TOML syntax error                                                     | `<prefix>Could not parse configuration file\n<parser message>`                                                                 |
-| 6.4  | base not a directory                                                  | `<prefix>Base directory does not exist: <abs base>`                                                                            |
-| 11.2 | path outside R                                                        | `<prefix>Configuration property "<prop>" "<value>" must be inside the repository root directory.`                              |
-| 9.6  | duplicate plugin in one source                                        | `<prefix>Plugin "<pkg>" must not be specified twice in <place>`                                                                |
-| 7.4  | UI plugin in a non-matching context without inputs                    | `<prefix>` + text of §7.4                                                                                                      |
-| 10   | validation rule                                                       | `<prefix>Configuration property <label> <message>\n…` (§10.2)                                                                  |
-| 10.2 | error thrown while checking or formatting                             | `<prefix><that error's message>`                                                                                               |
-| 10.4 | schema mismatch with no rule message                                  | `<prefix>Configuration failed a check without an error message: <issues>`                                                      |
-| 15.3 | mutation of read-only property                                        | `"netlifyConfig.<prop>" is read-only.`                                                                                         |
-| 15.4 | mutation after its last event                                         | `"netlifyConfig.<prop>" cannot be modified after "<lastEvent>".`                                                               |
-| 14.3 | dev build plugin not a tarball                                        | `Extension <slug> contains unexpected build plugin URL: '<url>'. Build plugin URLs must end in '.tgz'.`                        |
-| 14.1 | extension `has_build` with a non-URL `version`                        | `TypeError: Invalid URL` (bug)                                                                                                 |
-| 16.1 | updateConfig file errors                                              | same texts as §6.5/§6.6, no prefix                                                                                             |
-| 16.1 | updateConfig with no output path                                      | `TypeError` from the file write (bug)                                                                                          |
-| 16.3 | TOML serialization of a mixed-type array                              | `<key>: Array cannot contain values of different types.` (bug)                                                                 |
-| 17.2 | `cleanupConfig` with `build`, `build.environment` or `plugins` `null` | `TypeError` (bug)                                                                                                              |
+| §    | Condition                                                                          | Message                                                                                                                        |
+| ---- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 3.3  | `cwd` / `repositoryRoot` missing or not a directory                                | `Option 'cwd' points to a non-existing directory: <abs>` / `Option 'repositoryRoot' points to a non-existing directory: <abs>` |
+| 3.3  | other stat error (`ENOTDIR`, `EACCES`), non-string path                            | raw error (bug)                                                                                                                |
+| 4.3  | getSite fails                                                                      | `Failed retrieving site data for site <siteId>: <msg>. <CTA>`                                                                  |
+| 4.4  | accounts request fails                                                             | `Failed retrieving user account: <msg>. <CTA>`                                                                                 |
+| 4.5  | extensions request fails                                                           | `Failed retrieving extensions for site <siteId>: <msg>. <CTA>`                                                                 |
+| 5.6  | `cachedConfigPath` unreadable or not JSON                                          | raw fs error / `SyntaxError` (bug)                                                                                             |
+| 6.5  | chosen config file does not exist                                                  | `<prefix>Configuration file does not exist`                                                                                    |
+| 6.5  | config file read fails                                                             | `<prefix>Could not read configuration file\n<fs message>`                                                                      |
+| 6.6  | invalid backslash escape                                                           | `<prefix>In netlify.toml, the following backslash should be escaped: <seq>\nThe following should be used instead: \<seq>`      |
+| 6.6  | TOML syntax error                                                                  | `<prefix>Could not parse configuration file\n<parser message>`                                                                 |
+| 6.4  | base not a directory                                                               | `<prefix>Base directory does not exist: <abs base>`                                                                            |
+| 11.2 | path outside R                                                                     | `<prefix>Configuration property "<prop>" "<value>" must be inside the repository root directory.`                              |
+| 9.6  | duplicate plugin in one source                                                     | `<prefix>Plugin "<pkg>" must not be specified twice in <place>`                                                                |
+| 7.4  | UI plugin in a non-matching context without inputs                                 | `<prefix>` + text of §7.4                                                                                                      |
+| 10   | validation rule                                                                    | `<prefix>Configuration property <label> <message>\n…` (§10.2)                                                                  |
+| 10.2 | error thrown while checking or formatting                                          | `<prefix><that error's message>`                                                                                               |
+| 15.3 | mutation of read-only property                                                     | `"netlifyConfig.<prop>" is read-only.`                                                                                         |
+| 15.4 | mutation after its last event                                                      | `"netlifyConfig.<prop>" cannot be modified after "<lastEvent>".`                                                               |
+| 14.3 | dev build plugin not a tarball                                                     | `Extension <slug> contains unexpected build plugin URL: '<url>'. Build plugin URLs must end in '.tgz'.`                        |
+| 14.1 | extension `has_build` with a non-URL `version`                                     | `TypeError: Invalid URL` (bug)                                                                                                 |
+| 16.1 | updateConfig file errors                                                           | same texts as §6.5/§6.6, no prefix                                                                                             |
+| 16.1 | updateConfig with no output path                                                   | `TypeError`: `updateConfig() needs configPath or outputConfigPath` (bug)                                                       |
+| 16.3 | TOML serialization of a mixed-type array                                           | `<key>: Array cannot contain values of different types.` (bug)                                                                 |
+| 17.2 | `cleanupConfig` with `build`, `build.environment`, a plugin or its `inputs` `null` | `TypeError`: `<name> must be an object` (bug)                                                                                  |
+| 17.2 | `cleanupConfig` with a non-array `plugins`                                         | `TypeError`: `plugins must be an array` (bug)                                                                                  |
 
 ## 2. Option resolution
 
 ### 2.1 Emptiness
 
-- Empty top-level options are removed before defaults are computed, and again after defaults are merged. So
-  `branch: ''`, `context: '  '`, `token: null` fall through to the env var or default.
+- Empty top-level options are treated as absent, and so are empty env fallback values. So `branch: ''`, `context: '  '`,
+  `token: null` and `CONTEXT=' '` fall through to the next fallback.
 - `false`, `0` and other non-empty values count as given and are not type-checked (`context: 0` stays `0`).
   `debug: false` beats `NETLIFY_BUILD_DEBUG`; `baseRelDir: false` and `offline: false` are kept.
 - Nested values are not cleaned: `env: { NETLIFY_AUTH_TOKEN: '' }` keeps its empty value.
@@ -219,10 +216,8 @@ All are user errors unless marked bug. `<prefix>` means §1.4.3 applies.
 
 ### 2.3 `context`, `deployId`, `buildId`
 
-- Each is the option, else the env var (`CONTEXT`, `DEPLOY_ID`, `BUILD_ID`) when it is not `''`, else the default
-  (`'production'`, `'0'`, `'0'`).
-- **(quirk)** A whitespace-only env value passes the `''` test, then the second emptiness pass removes it: the resolved
-  value is `undefined`, not the default.
+- Each is the option, else the env var (`CONTEXT`, `DEPLOY_ID`, `BUILD_ID`) when it is not empty, else the default
+  (`'production'`, `'0'`, `'0'`). A whitespace-only env value counts as unset and gives the default.
 
 ### 2.4 `debug`
 
@@ -295,8 +290,8 @@ Precedence: option, `BRANCH`, `git rev-parse --abbrev-ref HEAD`, `git rev-parse 
   with the trailing newline stripped.
 - A detached HEAD gives `'HEAD'` **(quirk)**. The `main` step only succeeds when HEAD cannot be resolved but a `main`
   ref exists.
-- A whitespace-only `BRANCH` counts as absent and git is used. A blank git output is removed, leaving `branch`
-  `undefined`.
+- A whitespace-only `BRANCH` counts as absent and git is used. A blank git output counts as a failure and falls through
+  to the next step, so `branch` is never `undefined`.
 - Branch detection runs before directory validation, so git is spawned even when directories are invalid.
 
 ### 3.3 Directory validation
@@ -305,7 +300,7 @@ Precedence: option, `BRANCH`, `git rev-parse --abbrev-ref HEAD`, `git rev-parse 
   error `Option '<name>' points to a non-existing directory: <absolute path>` (also for a file). No prefix.
 - A stat error other than "not found" (for example `ENOTDIR`, `EACCES`) is rethrown as is (bug). A non-string path gives
   a `TypeError` (bug).
-- Both are checked concurrently; when both are invalid, `cwd` is reported in practice.
+- `cwd` is checked first, so when both are invalid, `cwd` is reported.
 - The resolved `cwd` is absolute and not realpath'd. `process.cwd()` is only called when `cwd` is empty.
 
 ### 3.4 Base override from cwd (monorepo)
@@ -324,8 +319,9 @@ Precedence: option, `BRANCH`, `git rev-parse --abbrev-ref HEAD`, `git rev-parse 
 ### 4.1 API client
 
 - An API client exists iff `token` is present and `offline` is not truthy. `testOpts.env` does not suppress it.
-- Parameters: `Authorization: Bearer <token>`; scheme `testOpts.scheme || scheme`; host `testOpts.host || host`;
-  `pathPrefix`. Falsy parameters fall back to `https`, `api.netlify.com`, `/api/v1`.
+- Parameters: `Authorization: Bearer <token>`; scheme `testOpts.scheme`, else `scheme`; host `testOpts.host`, else
+  `host`, where an empty test value counts as absent; `pathPrefix`. Falsy parameters fall back to `https`,
+  `api.netlify.com`, `/api/v1`.
 - The client is created on every call, including a cached short-circuit.
 
 ### 4.2 Short path
@@ -409,7 +405,8 @@ Layers are combined with `mergeConfigs` default mode (§8).
 
 ### 5.2 UI build settings
 
-Applied only when `siteInfo.build_settings !== undefined` (API path, envelope, or reused cached site info).
+Applied only when `siteInfo.build_settings` is neither `undefined` nor `null` (API path, envelope, or reused cached site
+info). `build_settings: null` is treated as absent.
 
 - `cmd` → `build.command`, `dir` → `build.publish`, `base` → `build.base`, each only when present.
 - The build object is `{ ...uiBuild, ...defaultConfig.build }`: `defaultConfig.build` wins key by key. A key present
@@ -418,9 +415,10 @@ Applied only when `siteInfo.build_settings !== undefined` (API path, envelope, o
   `defaultConfig.functionsDirectory` **(quirk)**. A blank value sets the origin, then path resolution deletes the
   directory, leaving the origin alone.
 - `siteInfo.plugins` (default `[]`) are reduced to `{ package, inputs, pinned_version }` and placed before
-  `defaultConfig.plugins`. Without `build_settings` they are ignored entirely **(quirk)**.
+  `defaultConfig.plugins`. Without `build_settings` they are ignored entirely **(quirk)**. A `defaultConfig.plugins`
+  that is not an array (including `null`) is kept as is without the UI plugins, and fails §10.3 #7.
 - `build_settings.env` is not added to `build.environment`; it is the `ui` env source (§13.2).
-- `build_settings: null` without envelope throws a bug `TypeError`. Individual `null` fields behave as missing.
+- Individual `null` fields behave as missing.
 
 ### 5.3 `base` option
 
@@ -430,8 +428,8 @@ is set or UI settings apply, a capitalized `defaultConfig.Build` is dropped **(q
 
 ### 5.4 `baseRelDir`
 
-The option if given; else, when `build_settings` exists, `Boolean(build_settings.base_rel_dir)`, which is `false` when
-the field is missing **(quirk)**; else `true`.
+The option if given; else, when `build_settings` exists (not `null`), `Boolean(build_settings.base_rel_dir)`, which is
+`false` when the field is missing **(quirk)**; else `true`.
 
 ### 5.5 Inline layer
 
@@ -456,9 +454,9 @@ surface unprefixed.
   Reused: `cached.env` entries marked `internal` (§13.5); and `siteInfo`, `accounts`, `integrations` in place of all
   site-data requests (§4.3–§4.5 and the site envelope) when `use_cached_site_info` is truthy and all three are truthy
   (empty arrays count).
-- When `use_cached_site_info_logging` is truthy, every resolution reaching site data calls
-  `console.log('Checking site information', { useCachedSiteInfo, siteInfo, accounts, extensions })` on stdout,
-  unbuffered **(quirk)**.
+- When `use_cached_site_info_logging` is truthy, every resolution reaching site data logs (§18, not a warning)
+  `Checking site information` followed by a space and the inspected
+  `{ useCachedSiteInfo, siteInfo, accounts, extensions }` (Node `util.format`).
 
 ### 5.7 Processing order
 
@@ -544,12 +542,12 @@ back to the default and gives `undefined`. A non-string or blank value gives `un
 ### 7.1 Selection
 
 - Names checked, in order: `context`, then `branch`. For each non-empty name:
-  - if `context[name]` is truthy (a plain property read), only that entry applies;
+  - if `context` has an own entry `name`, only that entry applies;
   - otherwise every entry whose key ends with `*` and whose key without the final `*` is a prefix of the name applies,
     in key order (later wins). It is not "most specific wins". `*` alone matches every name. Wildcards apply to the
     context name too.
-- A name equal to an `Object.prototype` member (`constructor`, `toString`, …) "exact-matches" it, merges nothing and
-  suppresses wildcard matching for that name **(quirk)**.
+- Entries are own properties: a name equal to an `Object.prototype` member (`constructor`, `toString`, …) without its
+  own entry falls back to wildcard matching like any other name.
 - The same entry may apply twice (context equal to branch); this is idempotent.
 - Entries are merged per §8 default mode: arrays replaced, objects deep-merged, plugins merged by package. The `context`
   key is then removed from the merged default+file config.
@@ -600,8 +598,8 @@ context is appended after existing packages. Top-level-only plugins are kept.
 `mergeConfigs(configs, { concatenateArrays? })` returns a new merged object. It does not validate.
 
 - Each input is first stripped of top-level keys whose value is `undefined` or `null`, and of the same keys in `build`;
-  a missing `build` becomes `{}`. So the result always has `build` (at least `{}`), except that an empty input list
-  returns `{}`.
+  a `build` that is not a plain object (missing, `null`, a string, an array, …) becomes `{}`. So the result always has
+  `build` (at least `{}`), except that an empty input list returns `{}`.
 - `null` or `undefined` at the top level or directly in `build` never override. Deeper `null` does override. Blank
   strings do override (they are removed later, §9.5).
 - Inputs are deep-merged left to right; later wins. Plain objects merge by key union. On a type mismatch the later value
@@ -625,8 +623,9 @@ validation and process their context entries with the same origin.
 
 ### 9.2 Case normalization
 
-- If `build` is not `undefined`/`null` it is used and `Build` is discarded entirely; otherwise `Build` is used. A
-  non-object `Build` is spread (a string gives index keys in `build`) and is not validated.
+- If `build` is not `undefined` it is used and `Build` is discarded entirely; otherwise `Build` is used. (A `null`
+  `build` has already failed §10.3 #1.) A non-object `Build` is spread (a string gives index keys in `build`) and is not
+  validated.
 - In the chosen build, `Base`, `Command`, `Edge_functions`, `Environment`, `Functions`, `Ignore`, `Processing`,
   `Publish` map to lowercase; the lowercase key wins when not `undefined` (a lowercase `null` still wins). No other
   spelling or key is normalized. Other top-level keys (`Plugins`, `Context`) pass through as unknown properties.
@@ -672,8 +671,8 @@ plugins: []
 Per source and per context entry, after origins: two plugins with the same `package` and the same `origin` (strict
 equality) throw `Plugin "<String(package)>" must not be specified twice in <place>` for the first one that has a later
 duplicate. `<place>` is `netlify.toml` for `config`, `the app` for `ui`, and the literal `undefined` for any other
-origin, including `inline` **(quirk)**. UI plugins and `defaultConfig.plugins` form one source. Two plugins without
-`package` give `Plugin "undefined" …`. Duplicates across sources are merged (§8).
+origin, including `inline` **(quirk)** and names such as `toString`. UI plugins and `defaultConfig.plugins` form one
+source. Two plugins without `package` give `Plugin "undefined" …`. Duplicates across sources are merged (§8).
 
 ### 9.7 Functions
 
@@ -712,7 +711,7 @@ All other top-level keys (unknown properties, spread option indices, top-level `
 | PX  | pre-context    | each top-level source                                     |
 | PN  | pre-normalize  | merged config, before defaults and §9.5                   |
 | N   | post-normalize | normalized config                                         |
-| W   | lenient        | normalized config; warns only (§10.5)                     |
+| W   | lenient        | normalized config; warns only (§10.4)                     |
 
 - Only one error is reported. Earlier stages win. Within a stage, the first failing rule in table order wins; ties go to
   the first offending element in array-index or key order. An object failing a rule hides its children.
@@ -744,61 +743,61 @@ Configuration property <LABEL> <MESSAGE>\n\nInvalid syntax\n\n<INVALID indented 
 
 Examples are JS objects; `<n>` is the function name (`*` for top-level props).
 
-| #   | Stage  | Label                                                                                     | Fails when                                                                                                                                         | Message                                                                                                                                                                  | Example                                                                               |
-| --- | ------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| 1   | PC     | `build`                                                                                   | not plain object                                                                                                                                   | `must be a plain object.`                                                                                                                                                | `{build:{command:'npm run build'}}`                                                   |
-| 2   | CF     | `edge_functions[i]` / `edge_functions.<k>`                                                | a plain-object entry has a key outside the 9 names below (non-object entries and non-array/object `edge_functions` ignored)                        | `has unknown properties. Valid properties are:\n  - path\n  - excludedPath\n  - pattern\n  - excludedPattern\n  - function\n  - cache\n  - method\n  - header\n  - name` | `{edge_functions:[{path:'/hello',function:'hello'}]}`                                 |
-| 3   | CF     | `server.generator`                                                                        | defined                                                                                                                                            | `can only be set by a framework, through the Frameworks API.`                                                                                                            | `{server:{path:'/api/*',size:'small'}}`                                               |
-| 4   | CF     | `functions.generator`                                                                     | not a plain object (a plain object is a function named `generator`, §9.7)                                                                          | `can only be set by a framework, through the Frameworks API.`                                                                                                            | `{functions:{memory:'2gb'}}`                                                          |
-| 5   | CF     | `functions.<n>.generator`                                                                 | defined                                                                                                                                            | `can only be set by a framework, through the Frameworks API.`                                                                                                            | `{functions:{<n>:{memory:'2gb'}}}`                                                    |
-| 6   | PM, PN | `build.command`                                                                           | not string                                                                                                                                         | `must be a string`                                                                                                                                                       | `{build:{command:'npm run build'}}`                                                   |
-| 7   | PM, PN | `plugins`                                                                                 | not array of plain objects                                                                                                                         | `must be an array of objects.`                                                                                                                                           | `{plugins:[{package:'netlify-plugin-one'},{package:'netlify-plugin-two'}]}`           |
-| 8   | PX     | `context`                                                                                 | not plain object                                                                                                                                   | `must be a plain object.`                                                                                                                                                | `{context:{production:{publish:'dist'}}}`                                             |
-| 9   | PX     | `context.<name>`                                                                          | not plain object                                                                                                                                   | `must be a plain object.`                                                                                                                                                | `{context:{<name>:{publish:'dist'}}}`                                                 |
-| 10  | PN     | `functions`                                                                               | not plain object                                                                                                                                   | `must be an object.`                                                                                                                                                     | `{functions:{external_node_modules:['module-one','module-two']}}`                     |
-| 11  | PN     | `edge_functions`                                                                          | not array of plain objects                                                                                                                         | `must be an array of objects.`                                                                                                                                           | `{edge_functions:[{path:'/hello',function:'hello'},{path:'/auth',function:'auth'}]}`  |
-| 12  | PN     | `database`                                                                                | not plain object                                                                                                                                   | `must be a plain object.`                                                                                                                                                | `{database:{migrations:{path:'netlify/database/migrations'}}}`                        |
-| 13  | PN     | `database.migrations`                                                                     | not plain object                                                                                                                                   | `must be a plain object.`                                                                                                                                                | as #12                                                                                |
-| 14  | PN     | `server`                                                                                  | not plain object                                                                                                                                   | `must be a plain object.`                                                                                                                                                | `{server:{path:'/api/*',size:'small'}}`                                               |
-| 15  | N      | `plugins[i]`                                                                              | key other than `package`, `pinned_version`, `inputs`, `origin`                                                                                     | `has unknown properties. Valid properties are:\n  - package\n  - pinned_version\n  - inputs`                                                                             | `{plugins:[{package:'netlify-plugin-one',inputs:{port:80}}]}`                         |
-| 16  | N      | `plugins[i]`                                                                              | no `package`                                                                                                                                       | `"package" property is required.`                                                                                                                                        | `{plugins:[{package:'netlify-plugin-one'}]}`                                          |
-| 17  | N      | `plugins[i].package`                                                                      | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | as #16                                                                                |
-| 18  | N      | `plugins[i].package`                                                                      | not starting with `.` or `/` and not a valid (legacy rules) npm package name: versions, URIs, `git@…`, drive paths fail; uppercase and scopes pass | `must be a npm package name only.`                                                                                                                                       | as #16                                                                                |
-| 19  | N      | `plugins[i].pinned_version`                                                               | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{plugins:[{package:'netlify-plugin-one',pinned_version:'1'}]}`                       |
-| 20  | N      | `plugins[i].inputs`                                                                       | not plain object                                                                                                                                   | `must be a plain object.`                                                                                                                                                | `{plugins:[{package:'netlify-plugin-one',inputs:{port:80}}]}`                         |
-| 21  | N      | `build.base`                                                                              | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{build:{base:'packages/project'}}`                                                   |
-| 22  | N      | `build.publish`                                                                           | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{build:{publish:'dist'}}`                                                            |
-| 23  | N      | `build.functions`                                                                         | not string (unreachable, see §9.7)                                                                                                                 | `must be a string.`                                                                                                                                                      | `{build:{functions:'functions'}}`                                                     |
-| 24  | N      | `build.ignore`                                                                            | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{build:{ignore:'ignore'}}`                                                           |
-| 25  | N      | `build.edge_functions`                                                                    | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{build:{edge_functions:'edge-functions'}}`                                           |
-| 26  | N      | `spa_fallback`                                                                            | not boolean                                                                                                                                        | `must be a boolean.`                                                                                                                                                     | `{spa_fallback:true}`                                                                 |
-| 27  | N      | `functions.<n>`                                                                           | not plain object                                                                                                                                   | `must be an object.`                                                                                                                                                     | `{functions:{<n>:{external_node_modules:['module-one','module-two']}}}`               |
-| 28  | N      | `functions.<n>.deno_import_map`                                                           | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{functions:{<n>:{deno_import_map:'path/to/import_map.json'}}}`                       |
-| 29  | N      | `functions.<n>.external_node_modules`                                                     | not array of strings                                                                                                                               | `must be an array of strings.`                                                                                                                                           | `{functions:{<n>:{external_node_modules:['module-one','module-two']}}}`               |
-| 30  | N      | `functions.<n>.ignored_node_modules`                                                      | not array of strings                                                                                                                               | `must be an array of strings.`                                                                                                                                           | `{functions:{<n>:{ignored_node_modules:['module-one','module-two']}}}`                |
-| 31  | N      | `functions.<n>.included_files`                                                            | not array of strings                                                                                                                               | `must be an array of strings.`                                                                                                                                           | `{functions:{<n>:{included_files:['directory-one/file1','directory-two/**/*.jpg']}}}` |
-| 32  | N      | `functions.<n>.node_bundler`                                                              | not `esbuild`, `nft`, `zisi`, `none`                                                                                                               | `must be one of: esbuild, nft, zisi, none`                                                                                                                               | `{functions:{<n>:{node_bundler:'esbuild'}}}`                                          |
-| 33  | N      | `functions.<n>.directory`                                                                 | defined (incl. `null`) on a named function                                                                                                         | ``must be defined on the main `functions` object.``                                                                                                                      | `{functions:{directory:'my-functions'}}`                                              |
-| 34  | N      | `functions.<n>.memory`                                                                    | not a whole number of MB in `[1024, 4096]`: a number or a string with an optional `mb`/`gb` unit (any case; `'1.5gb'` passes, `'1.5'` fails)       | `must be between 1024 and 4096 MB, as a number (in MB) or a string with a unit (e.g. "2gb").`                                                                            | `{functions:{<n>:{memory:'2gb'}}}`                                                    |
-| 35  | N      | `functions.<n>.region`                                                                    | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{functions:{<n>:{region:'cmh'}}}`                                                    |
-| 36  | N      | `functions.<n>.vcpu`                                                                      | not a number in `[0.5, 2]`                                                                                                                         | `must be a number between 0.5 and 2.`                                                                                                                                    | `{functions:{<n>:{vcpu:1.5}}}`                                                        |
-| 37  | N      | `functions.<n>`                                                                           | `memory` and `vcpu` both defined                                                                                                                   | `"memory" and "vcpu" are mutually exclusive.`                                                                                                                            | `{functions:{<n>:{memory:'2gb'}}}`                                                    |
-| 38  | N      | `functions.<n>.generator`                                                                 | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{functions:{<n>:{generator:'my-framework@1.0.0'}}}`                                  |
-| 39  | N      | `functions.<n>.schedule`                                                                  | not a valid cron expression (falsy values, `@daily`, arrays of predefined names and 6-field expressions pass; `5` fails)                           | `must be a valid cron expression (see https://ntl.fyi/cron-syntax).`                                                                                                     | `{functions:{<n>:{schedule:'5 4 * * *'}}}`                                            |
-| 40  | N      | `functions.directory` (value: `functionsDirectory`, shown as `{functions:{directory:…}}`) | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{functions:{directory:'my-functions'}}`                                              |
-| 41  | N      | `database.migrations.path`                                                                | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{database:{migrations:{path:'netlify/database/migrations'}}}`                        |
-| 42  | N      | `server`                                                                                  | key other than `excludedPath`, `generator`, `includedFiles`, `path`, `region`, `scale`, `size`                                                     | `has unknown properties. Valid properties are:\n  - excludedPath\n  - includedFiles\n  - path\n  - region\n  - scale\n  - size`                                          | `{server:{path:'/api/*',size:'small'}}`                                               |
-| 43  | N      | `server.path`                                                                             | not a string starting with `/` or an array of them                                                                                                 | `must be a path starting with "/", or an array of them.`                                                                                                                 | `{server:{path:['/api/*','/auth/callback']}}`                                         |
-| 44  | N      | `server.excludedPath`                                                                     | as #43                                                                                                                                             | as #43                                                                                                                                                                   | `{server:{path:'/api/*',excludedPath:['/api/internal','/api/admin/*']}}`              |
-| 45  | N      | `server.generator`                                                                        | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{server:{generator:'my-framework@1.0.0'}}`                                           |
-| 46  | N      | `server.includedFiles`                                                                    | not array of strings                                                                                                                               | `must be an array of strings.`                                                                                                                                           | `{server:{includedFiles:['data/**','templates/*.html']}}`                             |
-| 47  | N      | `server.region`                                                                           | not `cmh` or `fra` (after lowercasing, §9.8)                                                                                                       | `must be one of: cmh, fra`                                                                                                                                               | `{server:{region:'cmh'}}`                                                             |
-| 48  | N      | `server.size`                                                                             | not `small`, `medium` or `large` (after lowercasing, §9.8)                                                                                         | `must be one of: small, medium, large`                                                                                                                                   | `{server:{size:'small'}}`                                                             |
-| 49  | N      | `server.scale`                                                                            | not plain object                                                                                                                                   | `must be a plain object.`                                                                                                                                                | `{server:{scale:{min:0,max:3}}}`                                                      |
-| 50  | N      | `server.scale`                                                                            | key other than `min`, `max`                                                                                                                        | `has unknown properties. Valid properties are:\n  - min\n  - max`                                                                                                        | `{server:{scale:{min:0,max:3}}}`                                                      |
-| 51  | N      | `server.scale.min`                                                                        | not an integer ≥ 0                                                                                                                                 | `must be an integer greater than or equal to 0.`                                                                                                                         | `{server:{scale:{min:0}}}`                                                            |
-| 52  | N      | `server.scale.max`                                                                        | not an integer ≥ 1                                                                                                                                 | `must be an integer greater than or equal to 1.`                                                                                                                         | `{server:{scale:{max:3}}}`                                                            |
-| 53  | N      | `server.scale`                                                                            | `min` above `max`                                                                                                                                  | `must have a "min" less than or equal to its "max".`                                                                                                                     | `{server:{scale:{min:0,max:3}}}`                                                      |
+| #   | Stage | Label                                                                                     | Fails when                                                                                                                                         | Message                                                                                                                                                                  | Example                                                                               |
+| --- | ----- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| 1   | PC    | `build`                                                                                   | not plain object                                                                                                                                   | `must be a plain object.`                                                                                                                                                | `{build:{command:'npm run build'}}`                                                   |
+| 2   | CF    | `edge_functions[i]` / `edge_functions.<k>`                                                | a plain-object entry has a key outside the 9 names below (non-object entries and non-array/object `edge_functions` ignored)                        | `has unknown properties. Valid properties are:\n  - path\n  - excludedPath\n  - pattern\n  - excludedPattern\n  - function\n  - cache\n  - method\n  - header\n  - name` | `{edge_functions:[{path:'/hello',function:'hello'}]}`                                 |
+| 3   | CF    | `server.generator`                                                                        | defined                                                                                                                                            | `can only be set by a framework, through the Frameworks API.`                                                                                                            | `{server:{path:'/api/*',size:'small'}}`                                               |
+| 4   | CF    | `functions.generator`                                                                     | not a plain object (a plain object is a function named `generator`, §9.7)                                                                          | `can only be set by a framework, through the Frameworks API.`                                                                                                            | `{functions:{memory:'2gb'}}`                                                          |
+| 5   | CF    | `functions.<n>.generator`                                                                 | defined                                                                                                                                            | `can only be set by a framework, through the Frameworks API.`                                                                                                            | `{functions:{<n>:{memory:'2gb'}}}`                                                    |
+| 6   | PM    | `build.command`                                                                           | not string                                                                                                                                         | `must be a string`                                                                                                                                                       | `{build:{command:'npm run build'}}`                                                   |
+| 7   | PM    | `plugins`                                                                                 | not array of plain objects                                                                                                                         | `must be an array of objects.`                                                                                                                                           | `{plugins:[{package:'netlify-plugin-one'},{package:'netlify-plugin-two'}]}`           |
+| 8   | PX    | `context`                                                                                 | not plain object                                                                                                                                   | `must be a plain object.`                                                                                                                                                | `{context:{production:{publish:'dist'}}}`                                             |
+| 9   | PX    | `context.<name>`                                                                          | not plain object                                                                                                                                   | `must be a plain object.`                                                                                                                                                | `{context:{<name>:{publish:'dist'}}}`                                                 |
+| 10  | PN    | `functions`                                                                               | not plain object                                                                                                                                   | `must be an object.`                                                                                                                                                     | `{functions:{external_node_modules:['module-one','module-two']}}`                     |
+| 11  | PN    | `edge_functions`                                                                          | not array of plain objects                                                                                                                         | `must be an array of objects.`                                                                                                                                           | `{edge_functions:[{path:'/hello',function:'hello'},{path:'/auth',function:'auth'}]}`  |
+| 12  | PN    | `database`                                                                                | not plain object                                                                                                                                   | `must be a plain object.`                                                                                                                                                | `{database:{migrations:{path:'netlify/database/migrations'}}}`                        |
+| 13  | PN    | `database.migrations`                                                                     | not plain object                                                                                                                                   | `must be a plain object.`                                                                                                                                                | as #12                                                                                |
+| 14  | PN    | `server`                                                                                  | not plain object                                                                                                                                   | `must be a plain object.`                                                                                                                                                | `{server:{path:'/api/*',size:'small'}}`                                               |
+| 15  | N     | `plugins[i]`                                                                              | key other than `package`, `pinned_version`, `inputs`, `origin`                                                                                     | `has unknown properties. Valid properties are:\n  - package\n  - pinned_version\n  - inputs`                                                                             | `{plugins:[{package:'netlify-plugin-one',inputs:{port:80}}]}`                         |
+| 16  | N     | `plugins[i]`                                                                              | no `package`                                                                                                                                       | `"package" property is required.`                                                                                                                                        | `{plugins:[{package:'netlify-plugin-one'}]}`                                          |
+| 17  | N     | `plugins[i].package`                                                                      | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | as #16                                                                                |
+| 18  | N     | `plugins[i].package`                                                                      | not starting with `.` or `/` and not a valid (legacy rules) npm package name: versions, URIs, `git@…`, drive paths fail; uppercase and scopes pass | `must be a npm package name only.`                                                                                                                                       | as #16                                                                                |
+| 19  | N     | `plugins[i].pinned_version`                                                               | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{plugins:[{package:'netlify-plugin-one',pinned_version:'1'}]}`                       |
+| 20  | N     | `plugins[i].inputs`                                                                       | not plain object                                                                                                                                   | `must be a plain object.`                                                                                                                                                | `{plugins:[{package:'netlify-plugin-one',inputs:{port:80}}]}`                         |
+| 21  | N     | `build.base`                                                                              | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{build:{base:'packages/project'}}`                                                   |
+| 22  | N     | `build.publish`                                                                           | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{build:{publish:'dist'}}`                                                            |
+| 23  | —     | `build.functions`                                                                         | never checked: normalization moves it to `functionsDirectory` (§9.7)                                                                               | `must be a string.`                                                                                                                                                      | `{build:{functions:'functions'}}`                                                     |
+| 24  | N     | `build.ignore`                                                                            | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{build:{ignore:'ignore'}}`                                                           |
+| 25  | N     | `build.edge_functions`                                                                    | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{build:{edge_functions:'edge-functions'}}`                                           |
+| 26  | N     | `spa_fallback`                                                                            | not boolean                                                                                                                                        | `must be a boolean.`                                                                                                                                                     | `{spa_fallback:true}`                                                                 |
+| 27  | N     | `functions.<n>`                                                                           | not plain object                                                                                                                                   | `must be an object.`                                                                                                                                                     | `{functions:{<n>:{external_node_modules:['module-one','module-two']}}}`               |
+| 28  | N     | `functions.<n>.deno_import_map`                                                           | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{functions:{<n>:{deno_import_map:'path/to/import_map.json'}}}`                       |
+| 29  | N     | `functions.<n>.external_node_modules`                                                     | not array of strings                                                                                                                               | `must be an array of strings.`                                                                                                                                           | `{functions:{<n>:{external_node_modules:['module-one','module-two']}}}`               |
+| 30  | N     | `functions.<n>.ignored_node_modules`                                                      | not array of strings                                                                                                                               | `must be an array of strings.`                                                                                                                                           | `{functions:{<n>:{ignored_node_modules:['module-one','module-two']}}}`                |
+| 31  | N     | `functions.<n>.included_files`                                                            | not array of strings                                                                                                                               | `must be an array of strings.`                                                                                                                                           | `{functions:{<n>:{included_files:['directory-one/file1','directory-two/**/*.jpg']}}}` |
+| 32  | N     | `functions.<n>.node_bundler`                                                              | not `esbuild`, `nft`, `zisi`, `none`                                                                                                               | `must be one of: esbuild, nft, zisi, none`                                                                                                                               | `{functions:{<n>:{node_bundler:'esbuild'}}}`                                          |
+| 33  | N     | `functions.<n>.directory`                                                                 | defined (incl. `null`) on a named function                                                                                                         | ``must be defined on the main `functions` object.``                                                                                                                      | `{functions:{directory:'my-functions'}}`                                              |
+| 34  | N     | `functions.<n>.memory`                                                                    | not a whole number of MB in `[1024, 4096]`: a number or a string with an optional `mb`/`gb` unit (any case; `'1.5gb'` passes, `'1.5'` fails)       | `must be between 1024 and 4096 MB, as a number (in MB) or a string with a unit (e.g. "2gb").`                                                                            | `{functions:{<n>:{memory:'2gb'}}}`                                                    |
+| 35  | N     | `functions.<n>.region`                                                                    | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{functions:{<n>:{region:'cmh'}}}`                                                    |
+| 36  | N     | `functions.<n>.vcpu`                                                                      | not a number in `[0.5, 2]`                                                                                                                         | `must be a number between 0.5 and 2.`                                                                                                                                    | `{functions:{<n>:{vcpu:1.5}}}`                                                        |
+| 37  | N     | `functions.<n>`                                                                           | `memory` and `vcpu` both defined                                                                                                                   | `"memory" and "vcpu" are mutually exclusive.`                                                                                                                            | `{functions:{<n>:{memory:'2gb'}}}`                                                    |
+| 38  | N     | `functions.<n>.generator`                                                                 | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{functions:{<n>:{generator:'my-framework@1.0.0'}}}`                                  |
+| 39  | N     | `functions.<n>.schedule`                                                                  | not a valid cron expression (falsy values, `@daily`, arrays of predefined names and 6-field expressions pass; `5` fails)                           | `must be a valid cron expression (see https://ntl.fyi/cron-syntax).`                                                                                                     | `{functions:{<n>:{schedule:'5 4 * * *'}}}`                                            |
+| 40  | N     | `functions.directory` (value: `functionsDirectory`, shown as `{functions:{directory:…}}`) | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{functions:{directory:'my-functions'}}`                                              |
+| 41  | N     | `database.migrations.path`                                                                | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{database:{migrations:{path:'netlify/database/migrations'}}}`                        |
+| 42  | N     | `server`                                                                                  | key other than `excludedPath`, `generator`, `includedFiles`, `path`, `region`, `scale`, `size`                                                     | `has unknown properties. Valid properties are:\n  - excludedPath\n  - includedFiles\n  - path\n  - region\n  - scale\n  - size`                                          | `{server:{path:'/api/*',size:'small'}}`                                               |
+| 43  | N     | `server.path`                                                                             | not a string starting with `/` or an array of them                                                                                                 | `must be a path starting with "/", or an array of them.`                                                                                                                 | `{server:{path:['/api/*','/auth/callback']}}`                                         |
+| 44  | N     | `server.excludedPath`                                                                     | as #43                                                                                                                                             | as #43                                                                                                                                                                   | `{server:{path:'/api/*',excludedPath:['/api/internal','/api/admin/*']}}`              |
+| 45  | N     | `server.generator`                                                                        | not string                                                                                                                                         | `must be a string.`                                                                                                                                                      | `{server:{generator:'my-framework@1.0.0'}}`                                           |
+| 46  | N     | `server.includedFiles`                                                                    | not array of strings                                                                                                                               | `must be an array of strings.`                                                                                                                                           | `{server:{includedFiles:['data/**','templates/*.html']}}`                             |
+| 47  | N     | `server.region`                                                                           | not `cmh` or `fra` (after lowercasing, §9.8)                                                                                                       | `must be one of: cmh, fra`                                                                                                                                               | `{server:{region:'cmh'}}`                                                             |
+| 48  | N     | `server.size`                                                                             | not `small`, `medium` or `large` (after lowercasing, §9.8)                                                                                         | `must be one of: small, medium, large`                                                                                                                                   | `{server:{size:'small'}}`                                                             |
+| 49  | N     | `server.scale`                                                                            | not plain object                                                                                                                                   | `must be a plain object.`                                                                                                                                                | `{server:{scale:{min:0,max:3}}}`                                                      |
+| 50  | N     | `server.scale`                                                                            | key other than `min`, `max`                                                                                                                        | `has unknown properties. Valid properties are:\n  - min\n  - max`                                                                                                        | `{server:{scale:{min:0,max:3}}}`                                                      |
+| 51  | N     | `server.scale.min`                                                                        | not an integer ≥ 0                                                                                                                                 | `must be an integer greater than or equal to 0.`                                                                                                                         | `{server:{scale:{min:0}}}`                                                            |
+| 52  | N     | `server.scale.max`                                                                        | not an integer ≥ 1                                                                                                                                 | `must be an integer greater than or equal to 1.`                                                                                                                         | `{server:{scale:{max:3}}}`                                                            |
+| 53  | N     | `server.scale`                                                                            | `min` above `max`                                                                                                                                  | `must have a "min" less than or equal to its "max".`                                                                                                                     | `{server:{scale:{min:0,max:3}}}`                                                      |
 
 Edge function declarations, N stage, each `edge_functions[i]`, after #53. `cache` values: `manual`, `off`. Methods:
 `GET, POST, PUT, PATCH, DELETE, OPTIONS`. `E` = `{edge_functions:[{path:'/hello',function:'hello'}]}`.
@@ -820,24 +819,20 @@ Edge function declarations, N stage, each `edge_functions[i]`, after #53. `cache
 | 66  | `.path`             | does not start with `/`                                         | `must be a valid path.`                                                                 | E                                                                                                                                                               |
 | 67  | `.cache`            | not `manual` or `off`                                           | `must be one of: manual, off`                                                           | `{edge_functions:[{cache:'manual',path:'/hello',function:'hello'}]}`                                                                                            |
 | 68  | `.method`           | not a method (case-insensitive) or a non-empty array of methods | `must be one of or array of: GET, POST, PUT, PATCH, DELETE, OPTIONS`                    | `{edge_functions:[{method:['PUT','DELETE'],path:'/hello',function:'hello'}]}`                                                                                   |
-| 69  | `.header`           | not a non-null, non-array object with boolean or string values  | `must be an object with string keys and boolean or string values.`                      | `{edge_functions:[{path:'/hello',function:'hello',header:{'x-must-be-present':true,'x-must-not-be-present':false,'x-must-match-value':'^(value1\|value2)$'}}]}` |
+| 69  | `.header`           | not a plain object with boolean or string values                | `must be an object with string keys and boolean or string values.`                      | `{edge_functions:[{path:'/hello',function:'hello',header:{'x-must-be-present':true,'x-must-not-be-present':false,'x-must-match-value':'^(value1\|value2)$'}}]}` |
 
 In edge function declarations, functions and `server`, `generator` is rejected in `netlify.toml` (#2–#5, contexts
 included) and accepted from `defaultConfig`, `inlineConfig` and mutations. The Frameworks API relies on this.
 
-### 10.4 Fallback
+### 10.4 Lenient normalized-shape warning
 
-A value that passes the rules but fails the internal typed shape (for example a `header` that is a `Date`) throws
-`Configuration failed a check without an error message: <issues>` (§18.4 issue format), as a user error.
-
-### 10.5 Lenient normalized-shape warning
-
-After N passes, the normalized config is checked against a loose shape (extra keys allowed): the §1.3.1 invariants, the
-types of §10.3, origins in `ui|config|default|inline` (`functionsDirectoryOrigin` also `config-v1|default-v1`), records
-for `build.environment`, `build.services`, `build.processing.*` and `dev`, `integrations[]` of
-`{ name: string, dev?: { path: string, force_run_in_build?: boolean } }`, a string `schedule` and finite numbers. On
+After N passes, the normalized config is checked against a loose shape mirroring the declared result type (extra keys
+allowed): the §1.3.1 invariants, the types of §10.3, origins in `ui|config|default|inline` (`functionsDirectoryOrigin`
+also `config-v1|default-v1`), records for `build.environment`, `build.services`, `build.processing.*` and `dev`,
+`integrations[]` of `{ name: string, dev?: { path: string, force_run_in_build?: boolean } }`, `images` as an object
+whose `remote_images` is an array of strings, and finite numbers. `schedule` may be any value, so it never warns. On
 mismatch it logs `Unexpected configuration, used as is:\n<issues>`; the config is unchanged. Values valid under §10.3
-that still trigger it: an array or `false` `schedule`, `inputs: null`, a plugin origin outside the enum.
+that still trigger it: `inputs: null`, a plugin origin outside the enum.
 
 ## 11. Paths
 
@@ -968,27 +963,27 @@ this to carry its own variables into @netlify/build.
 
 Entries with empty values are omitted.
 
-| Variable                                               | Value                                    |
-| ------------------------------------------------------ | ---------------------------------------- |
-| `SITE_ID`                                              | `siteInfo.id`                            |
-| `SITE_NAME`                                            | `siteInfo.name`                          |
-| `DEPLOY_ID`                                            | `deployId`                               |
-| `NETLIFY_SKEW_PROTECTION_TOKEN`                        | `skewProtectionToken`                    |
-| `BUILD_ID`                                             | `buildId`                                |
-| `ACCOUNT_ID`                                           | `siteInfo.account_id`                    |
-| `URL`                                                  | `siteInfo.ssl_url`                       |
-| `REPOSITORY_URL`                                       | `siteInfo.build_settings.repo_url`       |
-| `DEPLOY_PRIME_URL`                                     | `https://<branch>--<name>.netlify.app`   |
-| `DEPLOY_URL`                                           | `https://<deployId>--<name>.netlify.app` |
-| `CONTEXT`                                              | `context`                                |
-| `NETLIFY_LOCAL`                                        | `'true'`                                 |
-| `BRANCH`, `HEAD`                                       | `branch`                                 |
-| `COMMIT_REF`                                           | `git rev-parse HEAD` in `buildDir`       |
-| `CACHED_COMMIT_REF`                                    | `git rev-parse HEAD^` in `buildDir`      |
-| `PULL_REQUEST`                                         | `'false'`                                |
-| `LANG`, `LC_ALL`                                       | `'en_US.UTF-8'`                          |
-| `LANGUAGE`                                             | `'en_US:en'`                             |
-| `GATSBY_TELEMETRY_DISABLED`, `NEXT_TELEMETRY_DISABLED` | `'1'`                                    |
+| Variable                                               | Value                                                                     |
+| ------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `SITE_ID`                                              | `siteInfo.id`                                                             |
+| `SITE_NAME`                                            | `siteInfo.name`                                                           |
+| `DEPLOY_ID`                                            | `deployId`                                                                |
+| `NETLIFY_SKEW_PROTECTION_TOKEN`                        | `skewProtectionToken`                                                     |
+| `BUILD_ID`                                             | `buildId`                                                                 |
+| `ACCOUNT_ID`                                           | `siteInfo.account_id`                                                     |
+| `URL`                                                  | `siteInfo.ssl_url`                                                        |
+| `REPOSITORY_URL`                                       | `siteInfo.build_settings.repo_url` (none when `build_settings` is `null`) |
+| `DEPLOY_PRIME_URL`                                     | `https://<branch>--<name>.netlify.app`                                    |
+| `DEPLOY_URL`                                           | `https://<deployId>--<name>.netlify.app`                                  |
+| `CONTEXT`                                              | `context`                                                                 |
+| `NETLIFY_LOCAL`                                        | `'true'`                                                                  |
+| `BRANCH`, `HEAD`                                       | `branch`                                                                  |
+| `COMMIT_REF`                                           | `git rev-parse HEAD` in `buildDir`                                        |
+| `CACHED_COMMIT_REF`                                    | `git rev-parse HEAD^` in `buildDir`                                       |
+| `PULL_REQUEST`                                         | `'false'`                                                                 |
+| `LANG`, `LC_ALL`                                       | `'en_US.UTF-8'`                                                           |
+| `LANGUAGE`                                             | `'en_US:en'`                                                              |
+| `GATSBY_TELEMETRY_DISABLED`, `NEXT_TELEMETRY_DISABLED` | `'1'`                                                                     |
 
 `<name>` is `siteInfo.name`, `'site-name'` when `undefined` (`null` gives `null`). A failing git command omits its
 variable. Branch and deploy ID are not sanitized.
@@ -1024,26 +1019,28 @@ Any merged entry whose non-null `buildPlugin` URL has an extension other than `.
 
 ### 14.4 Auto-install
 
-Runs after env resolution in every mode. Never throws.
+Runs after env resolution in every mode. Never throws. Every message goes through the logger (§18). `<inspected x>` is
+`x` formatted by Node's `util.format` after a space (an `Error` shows its stack).
 
 1. Skipped unless `auto_install_required_extensions_v2` is truthy.
-2. Skipped when `accountId`, `siteId` or `token` is missing, or `offline`. With `debug`, first
-   `console.error('Failed to auto install extension(s): <reason>', {…})` with reason `Missing accountId`,
-   `Missing siteId`, `Missing token` or `Running as offline`.
+2. Skipped when `accountId`, `siteId` or `token` is missing, or `offline`. With `debug`, first the warning
+   `Failed to auto install extension(s): <reason><inspected { accountId, siteId, buildDir, offline, mode }>` with reason
+   `Missing accountId`, `Missing siteId`, `Missing token` or `Running as offline`.
 3. Reads `dependencies` (own keys, not `devDependencies`) of `<buildDir>/package.json`, cached per process **(quirk)**.
    Missing or unparsable: skipped.
 4. `GET <EXTENSION_API_BASE_URL from process.env, default https://api.netlifysdk.com>/meta/auto-installable` (ignores
-   `host` and `testOpts`). Failure:
-   `console.error('Failed to fetch auto-installable extensions meta: <message>', error)` and empty metadata. The body is
-   checked leniently (description `auto-installable extensions from the extension API`; array of
+   `host` and `testOpts`). Failure (network, JSON, or a non-OK status, message `Failed to fetch extensions meta`): the
+   warning `Failed to fetch auto-installable extensions meta: <message><inspected error>` and empty metadata. The body
+   is checked leniently (description `auto-installable extensions from the extension API`; array of
    `{ slug, hostSiteUrl: string, packages: string[] }`).
 5. Candidates: metadata entries whose `slug` is not installed and whose `packages` include a dependency.
-6. Per candidate in parallel:
-   `console.log('Installing extension "<slug>" on team "<accountId>" required by package(s): "<packages joined by '",'>"')`
-   (stdout); `POST <hostSiteUrl>/.netlify/functions/handler/on-install` with body `{"teamId":"<accountId>"}`, headers
-   `netlify-token: <token>` and the §4.5 `User-Agent`. OK or 409 succeeds; other statuses fail silently.
+6. Per candidate in parallel, the plain (non-warning) log
+   `Installing extension "<slug>" on team "<accountId>" required by package(s): "<p1>", "<p2>"` listing the candidate's
+   `packages`, each quoted, joined by `, `; then `POST <hostSiteUrl>/.netlify/functions/handler/on-install` with body
+   `{"teamId":"<accountId>"}`, headers `netlify-token: <token>` and the §4.5 `User-Agent`. OK or 409 succeeds; other
+   statuses fail silently.
 7. If any succeeded, extensions are fetched again (§4.5) and replace the list.
-8. Any exception: `console.error('Failed to auto install extension(s): <message>', error)`, original list kept.
+8. Any exception: the warning `Failed to auto install extension(s): <message><inspected error>`, original list kept.
 
 ## 15. Mutations (`applyMutations`)
 
@@ -1118,8 +1115,9 @@ With no mutations, it does nothing, not even creating directories. Otherwise, in
 8. Concurrently: write the TOML (§16.3) to `outputConfigPath`; delete `headersPath` and `redirectsPath` if defined and
    existing.
 
-Without both `configPath` and `outputConfigPath`, the write throws a bug `TypeError` after the backup. The TOML is
-written only to `outputConfigPath`; `configPath` is what is backed up.
+Without both `configPath` and `outputConfigPath`, step 8's write throws the bug
+`TypeError: updateConfig() needs configPath or outputConfigPath` after the backup. The TOML is written only to
+`outputConfigPath`; `configPath` is what is backed up.
 
 ### 16.2 Backup and `restoreConfig(configMutations, { buildDir, configPath?, headersPath?, redirectsPath? })`
 
@@ -1177,8 +1175,10 @@ else is omitted (`build.services`, `build.functions`, `images`, `dev`, `edge_fun
 - Resulting key order: `headersOrigin`, `redirectsOrigin`, `baseRelDir`, `functionsDirectory`, `functions`, `build`
   (`base`, `command`, `commandOrigin`, `edge_functions`, `ignore`, `publish`, `publishOrigin`, `environment`,
   `processing`), `plugins`, `headers`, `redirects`, each only if kept.
-- `cleanupConfig({})` is `{}`. `build`, `build.environment` or `plugins` set to `null`, or a non-object environment,
-  throw a bug `TypeError`.
+- `cleanupConfig({})` is `{}`. A `null` `build`, `build.environment`, plugin or plugin `inputs` throws the bug
+  `TypeError` `<name> must be an object` (`<name>` is `build`, `environment`, `plugin` or `inputs`); a `plugins` that is
+  not an array, `null` included, throws `plugins must be an array`. Other non-object values are spread: a string
+  `build.environment` prints its indexes, a number prints nothing.
 
 ## 18. Logging
 
@@ -1228,16 +1228,17 @@ checked value is used unchanged.
 | `Unexpected cached config, used as is:\n…`                                                         | 5.6  |
 | `Unexpected site information from the Netlify API, used as is:\n…`                                 | 4.3  |
 | `Unexpected accounts from the Netlify API, used as is:\n…`                                         | 4.4  |
-| `Unexpected configuration, used as is:\n…`                                                         | 10.5 |
+| `Unexpected configuration, used as is:\n…`                                                         | 10.4 |
 | `Unexpected auto-installable extensions from the extension API, used as is:\n…`                    | 14.4 |
+| `Failed to auto install extension(s): …`, `Failed to fetch auto-installable extensions meta: …`    | 14.4 |
 | UI plugin in a context                                                                             | 7.4  |
 | `\nWarning: some headers/redirects have syntax errors:…`                                           | 12.3 |
 | `\nWarning: the same header is set twice with different cases…`                                    | 12.3 |
 
 ### 18.5 Output bypassing the logger
 
-Not buffered or flushed **(quirk)**: auto-install messages (`console.log`/`console.error`, §14.4) and
-`Checking site information` (§5.6). `console.log` writes to stdout and corrupts the binary's JSON.
+None. Every message, including auto-install messages (§14.4) and `Checking site information` (§5.6), goes through the
+logger, so only the binary writes to stdout (§19).
 
 ## 19. The `netlify-config` binary
 
