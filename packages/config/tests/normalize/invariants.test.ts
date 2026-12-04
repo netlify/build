@@ -36,6 +36,7 @@ test('Every plugin has an origin and inputs', async () => {
     defaultConfig: { plugins: [{ package: 'ui-plugin' }] },
     inlineConfig: { plugins: [{ package: 'inline-plugin' }] },
   })
+  // @ts-expect-error: `resolveConfig`'s result is untyped until its rewrite
   // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment -- `resolveConfig`'s result is untyped until its rewrite
   expect(config.plugins.map(({ package: packageName, origin, inputs }) => ({ packageName, origin, inputs }))).toEqual([
     { packageName: 'ui-plugin', origin: 'ui', inputs: {} },

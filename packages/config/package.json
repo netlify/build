@@ -25,9 +25,10 @@
   "scripts": {
     "prebuild": "rm -rf lib",
     "build": "tsc",
-    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc -p tests/tsconfig.json",
+    "test": "npm run typecheck && vitest run",
     "test:dev": "vitest",
-    "test:ci": "vitest run --coverage --reporter=default"
+    "test:ci": "npm run typecheck && vitest run --coverage --reporter=default"
   },
   "keywords": [
     "javascript",
