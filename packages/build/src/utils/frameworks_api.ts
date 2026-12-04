@@ -2,6 +2,7 @@ import { basename, dirname, resolve, sep } from 'node:path'
 
 import { fdir } from 'fdir'
 
+export const FRAMEWORKS_API_VERSION_DIRECTORIES = ['.netlify/v1', '.netlify/v2']
 export const FRAMEWORKS_API_BLOBS_PATH = '.netlify/v1/blobs'
 export const FRAMEWORKS_API_CONFIG_PATH = '.netlify/v1/config.json'
 export const FRAMEWORKS_API_EDGE_FUNCTIONS_PATH = '.netlify/v1/edge-functions'
