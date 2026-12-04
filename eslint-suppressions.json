@@ -1230,11 +1230,6 @@
       "count": 1
     }
   },
-  "packages/build/src/plugins_core/pre_cleanup/index.ts": {
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 1
-    }
-  },
   "packages/build/src/plugins_core/secrets_scanning/index.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 3
