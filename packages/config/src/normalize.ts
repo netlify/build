@@ -92,15 +92,12 @@ const normalizeFunctions = function ({ [WILDCARD_ALL]: wildcard, ...functions }:
   functions: RawConfig
   directory: unknown
 } {
-  const withWildcard = Object.entries(functions).reduce<RawConfig>(
-    (all, [name, value]) =>
-      isTopLevelFunctionsProp(name, value)
-        ? { ...all, [WILDCARD_ALL]: { [name]: value, ...spreadValue(all[WILDCARD_ALL]) } }
-        : { ...all, [name]: value },
-    { [WILDCARD_ALL]: wildcard },
-  )
+  const entries = Object.entries(functions)
+  const namedFunctions = Object.fromEntries(entries.filter((entry) => !isWildcardProperty(entry)))
+  const normalizedWildcard = entries
+    .filter(isWildcardProperty)
+    .reduce<unknown>((all, [name, value]) => ({ [name]: value, ...spreadValue(all) }), wildcard)
   // `'*'` goes last. A `null` one is left for validation to report.
-  const { [WILDCARD_ALL]: normalizedWildcard, ...namedFunctions } = withWildcard
   if (normalizedWildcard === null) {
     return { functions: { ...namedFunctions, [WILDCARD_ALL]: null }, directory: undefined }
   }
@@ -115,6 +112,8 @@ const normalizeFunctions = function ({ [WILDCARD_ALL]: wildcard, ...functions }:
  */
 export const isTopLevelFunctionsProp = (name: string, value: unknown): boolean =>
   FUNCTION_CONFIG_PROPERTIES.has(name) && !isPlainObj(value)
+
+const isWildcardProperty = ([name, value]: [string, unknown]): boolean => isTopLevelFunctionsProp(name, value)
 
 // QUIRK: the origin says `config` whichever source set the directory, e.g. `defaultConfig`.
 const getFunctionsDirectory = function (
