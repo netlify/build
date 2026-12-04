@@ -2,14 +2,13 @@ import { basename, dirname, resolve, sep } from 'node:path'
 
 import { fdir } from 'fdir'
 
-export const FRAMEWORKS_API_PATH = '.netlify/v1'
-export const FRAMEWORKS_API_BLOBS_PATH = `${FRAMEWORKS_API_PATH}/blobs`
-export const FRAMEWORKS_API_CONFIG_PATH = `${FRAMEWORKS_API_PATH}/config.json`
-export const FRAMEWORKS_API_EDGE_FUNCTIONS_PATH = `${FRAMEWORKS_API_PATH}/edge-functions`
+export const FRAMEWORKS_API_BLOBS_PATH = '.netlify/v1/blobs'
+export const FRAMEWORKS_API_CONFIG_PATH = '.netlify/v1/config.json'
+export const FRAMEWORKS_API_EDGE_FUNCTIONS_PATH = '.netlify/v1/edge-functions'
 export const FRAMEWORKS_API_EDGE_FUNCTIONS_IMPORT_MAP = 'import_map.json'
-export const FRAMEWORKS_API_FUNCTIONS_PATH = `${FRAMEWORKS_API_PATH}/functions`
+export const FRAMEWORKS_API_FUNCTIONS_PATH = '.netlify/v1/functions'
 export const FRAMEWORKS_API_SERVER_PATH = '.netlify/v2/server'
-export const FRAMEWORKS_API_SKEW_PROTECTION_PATH = `${FRAMEWORKS_API_PATH}/skew-protection.json`
+export const FRAMEWORKS_API_SKEW_PROTECTION_PATH = '.netlify/v1/skew-protection.json'
 
 export const DEPLOY_CONFIG_DIST_PATH = '.netlify/deploy-config/deploy-config.json'
 
