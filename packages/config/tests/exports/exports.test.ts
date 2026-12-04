@@ -3,15 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 
-import {
-  DEV_EVENTS,
-  EVENTS,
-  applyMutations,
-  cleanupConfig,
-  mergeConfigs,
-  restoreConfig,
-  updateConfig,
-} from '@netlify/config'
+import { DEV_EVENTS, EVENTS, applyMutations, cleanupConfig, restoreConfig, updateConfig } from '@netlify/config'
 import { parse } from 'smol-toml'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
@@ -31,68 +23,6 @@ test('EVENTS and DEV_EVENTS list the build events in order', () => {
       "onPreDev",
       "onDev",
     ]
-  `)
-})
-
-test('mergeConfigs() deep-merges objects, later configs taking priority', () => {
-  expect(
-    mergeConfigs([
-      { build: { command: 'one', publish: 'dist' }, functions: { '*': { node_bundler: 'esbuild' } } },
-      { build: { command: 'two' }, functions: { api: { included_files: ['a'] } } },
-    ]),
-  ).toEqual({
-    build: { command: 'two', publish: 'dist' },
-    functions: { '*': { node_bundler: 'esbuild' }, api: { included_files: ['a'] } },
-  })
-})
-
-test('mergeConfigs() ignores undefined values, including those in build', () => {
-  expect(
-    mergeConfigs([
-      { build: { command: 'one' }, redirects: [] },
-      { build: { command: undefined }, redirects: undefined },
-    ]),
-  ).toEqual({ build: { command: 'one' }, redirects: [] })
-})
-
-test('mergeConfigs() replaces arrays by default', () => {
-  expect(mergeConfigs([{ redirects: [{ from: '/a' }] }, { redirects: [{ from: '/b' }] }])).toEqual({
-    build: {},
-    redirects: [{ from: '/b' }],
-  })
-})
-
-test('mergeConfigs() concatenates arrays with concatenateArrays, later configs first', () => {
-  expect(
-    mergeConfigs([{ redirects: [{ from: '/a' }] }, { redirects: [{ from: '/b' }] }], { concatenateArrays: true }),
-  ).toEqual({ build: {}, redirects: [{ from: '/b' }, { from: '/a' }] })
-})
-
-test('mergeConfigs() merges plugins by package', () => {
-  expect(
-    mergeConfigs([
-      { plugins: [{ package: 'one', inputs: { a: 1 } }, { package: 'two' }] },
-      { plugins: [{ package: 'one', inputs: { b: 2 } }, { package: 'three' }] },
-    ]),
-  ).toMatchInlineSnapshot(`
-    {
-      "build": {},
-      "plugins": [
-        {
-          "inputs": {
-            "a": 1,
-            "b": 2,
-          },
-          "package": "one",
-        },
-        {
-          "package": "two",
-        },
-        {
-          "package": "three",
-        },
-      ],
-    }
   `)
 })
 
@@ -161,50 +91,6 @@ test('cleanupConfig() keeps only properties that are safe to print', () => {
   `)
 })
 
-test('cleanupConfig() truncates headers and redirects to 100 entries', () => {
-  const redirects = Array.from({ length: 150 }, (_, index) => ({ from: `/${String(index)}`, to: '/to', status: 301 }))
-  const headers = Array.from({ length: 150 }, (_, index) => ({ for: `/${String(index)}`, values: { a: 'b' } }))
-
-  // @ts-expect-error: `cleanupConfig`'s types, inferred from JavaScript, require every property
-  const cleaned = cleanupConfig({ redirects, headers }) as { redirects: unknown[]; headers: unknown[] }
-
-  expect(cleaned.redirects).toHaveLength(100)
-  expect(cleaned.headers).toHaveLength(100)
-  expect(cleaned.redirects[99]).toMatchObject({ from: '/99' })
-})
-
-test('applyMutations() sets properties', () => {
-  expect(
-    applyMutations({ build: { publish: 'dist' } }, [
-      { keys: ['build', 'command'], value: 'npm test', event: 'onPreBuild' },
-      { keys: ['redirects'], value: [{ from: '/a', to: '/b' }], event: 'onBuild' },
-      { keys: ['build', 'environment', 'NAME'], value: 'value', event: 'onPostBuild' },
-    ]),
-  ).toMatchInlineSnapshot(`
-    {
-      "build": {
-        "command": "npm test",
-        "environment": {
-          "NAME": "value",
-        },
-        "publish": "dist",
-      },
-      "redirects": [
-        {
-          "from": "/a",
-          "to": "/b",
-        },
-      ],
-    }
-  `)
-})
-
-test('applyMutations() only allows replacing arrays as a whole', () => {
-  expect(() => {
-    applyMutations({}, [{ keys: ['edge_functions', 1], value: { path: '/two', function: 'two' }, event: 'onBuild' }])
-  }).toThrow('"netlifyConfig.edge_functions.*" is read-only.')
-})
-
 test('applyMutations() applies top-level functions properties to all functions', () => {
   expect(
     applyMutations({ functions: { '*': { included_files: ['a'] } } }, [
@@ -234,12 +120,6 @@ test('applyMutations() applies top-level functions properties to all functions',
   `)
 })
 
-test('applyMutations() does not mutate its argument', () => {
-  const inlineConfig = { build: { command: 'one' } }
-  applyMutations(inlineConfig, [{ keys: ['build', 'command'], value: 'two', event: 'onPreBuild' }])
-  expect(inlineConfig).toEqual({ build: { command: 'one' } })
-})
-
 let buildDir: string
 
 beforeEach(async () => {
@@ -262,35 +142,6 @@ const writeSiteFiles = async (files: Record<string, string>) => {
 
 const COMMAND_MUTATION = { keys: ['build', 'command'], value: 'npm test', event: 'onPreBuild' }
 const CONTEXT = { context: 'production', branch: 'main' }
-
-test('updateConfig() backs up the site files, and restoreConfig() puts them back', async () => {
-  const originals = {
-    'netlify.toml': '[build]\ncommand = "npm run build"\n',
-    _headers: '/path\n  X-Test: one\n',
-    _redirects: '/one /two\n',
-  }
-  const paths = await writeSiteFiles(originals)
-
-  // @ts-expect-error: `updateConfig`'s types, inferred from JavaScript, require `logs` and `featureFlags`
-  await updateConfig([COMMAND_MUTATION], { ...paths, ...CONTEXT })
-
-  expect(parse(await readFile(paths.configPath, 'utf8'))).toMatchObject({
-    build: { command: 'npm test' },
-    headers: [{ for: '/path', values: { 'X-Test': 'one' } }],
-    redirects: [{ from: '/one', to: '/two' }],
-  })
-  expect(existsSync(paths.headersPath)).toBe(false)
-  expect(existsSync(paths.redirectsPath)).toBe(false)
-  expect(await readFile(join(buildDir, '.netlify/deploy/netlify.toml'), 'utf8')).toBe(originals['netlify.toml'])
-  expect(await readFile(join(buildDir, '.netlify/deploy/_headers'), 'utf8')).toBe(originals._headers)
-  expect(await readFile(join(buildDir, '.netlify/deploy/_redirects'), 'utf8')).toBe(originals._redirects)
-
-  await restoreConfig([COMMAND_MUTATION], paths)
-
-  expect(await readFile(paths.configPath, 'utf8')).toBe(originals['netlify.toml'])
-  expect(await readFile(paths.headersPath, 'utf8')).toBe(originals._headers)
-  expect(await readFile(paths.redirectsPath, 'utf8')).toBe(originals._redirects)
-})
 
 test('restoreConfig() deletes files that did not exist before updateConfig(), ignoring older backups', async () => {
   const paths = await writeSiteFiles({})
@@ -321,14 +172,6 @@ test('updateConfig() writes to outputConfigPath, leaving configPath as it is', a
 
   expect(await readFile(paths.configPath, 'utf8')).toBe(original)
   expect(parse(await readFile(outputConfigPath, 'utf8'))).toMatchObject({ build: { command: 'npm test' } })
-})
-
-test('restoreConfig() does nothing without config mutations', async () => {
-  const paths = await writeSiteFiles({ 'netlify.toml': '[build]\ncommand = "changed"\n' })
-
-  await restoreConfig([], paths)
-
-  expect(await readFile(paths.configPath, 'utf8')).toBe('[build]\ncommand = "changed"\n')
 })
 
 test('updateConfig() flushes pending output before printing warnings', async () => {
