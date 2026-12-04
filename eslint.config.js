@@ -35,6 +35,22 @@ export default tseslint.config(
       },
     },
   },
+  // The base tsconfig includes every file, so it would shadow a package's stricter tsconfig.
+  {
+    files: ['packages/config/tests/**/*.ts'],
+    languageOptions: {
+      parserOptions: {
+        project: ['./packages/config/tests/tsconfig.json'],
+      },
+    },
+  },
+  {
+    // Not a declared dependency: `@netlify/testing` depends on `@netlify/config`.
+    files: ['packages/config/tests/**/*.ts'],
+    rules: {
+      'n/no-extraneous-import': ['error', { allowModules: ['@netlify/testing'] }],
+    },
+  },
 
   {
     files: ['**/*.?(c|m)js?(x)'],
@@ -167,13 +183,6 @@ export default tseslint.config(
     files: ['**/bin.{js,ts}', 'packages/config/src/bin/main.{js,ts}'],
     rules: {
       'n/hashbang': 'off',
-    },
-  },
-  {
-    // Allow circular testing package dependency in config
-    files: ['packages/config/tests/**/*.test.js'],
-    rules: {
-      'n/no-extraneous-import': 'off',
     },
   },
 )
