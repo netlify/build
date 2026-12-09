@@ -73,3 +73,23 @@ test('monorepo > Build does not log if there is nothing to cleanup', async () =>
   expect(success).toBe(true)
   expect(logs?.stdout.join('\n')).not.toContain('Cleaning up leftover files from previous builds')
 })
+
+test('Build removes the framework server directory before starting', async () => {
+  const fixture = await new Fixture(import.meta.url, './fixtures/with_preexisting_framework_server').withCopyRoot({
+    git: false,
+  })
+
+  const serverDir = join(fixture.repositoryRoot, '.netlify', 'v2', 'server')
+
+  await expect(access(serverDir)).resolves.toBeUndefined()
+
+  const { success } = await fixture
+    .withFlags({
+      cwd: fixture.repositoryRoot,
+    })
+    .runBuildProgrammatic()
+
+  expect(success).toBe(true)
+
+  await expect(access(serverDir)).rejects.toThrow()
+})

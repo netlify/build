@@ -105,6 +105,13 @@
   * dependencies
     * @netlify/config bumped from ^20.8.0 to ^20.8.1
 
+## [37.10.2](https://github.com/netlify/build/compare/build-v37.10.1...build-v37.10.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* move the framework server path to .netlify/v2/server ([#7339](https://github.com/netlify/build/issues/7339)) ([af4986e](https://github.com/netlify/build/commit/af4986ebd30a28035e868a5754b8e19b504259a7))
+
 ## [37.10.1](https://github.com/netlify/build/compare/build-v37.10.0...build-v37.10.1) (2026-12-02)
 
 
