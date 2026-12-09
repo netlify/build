@@ -66,7 +66,7 @@ describe('listFunctionsFiles', () => {
 
     expect(functions.length).toBe(0)
     expect(warn).toHaveBeenCalledTimes(2)
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Darwin/Arm64'))
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('The binary needs to be built for Linux/Amd64.'))
     warn.mockRestore()
   })
 
