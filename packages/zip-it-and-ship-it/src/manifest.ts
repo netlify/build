@@ -43,6 +43,7 @@ interface ManifestServer {
   runtime: string
   runtimeVersion?: string
   scale?: ServerScale
+  stickySessions?: boolean
 }
 
 interface ManifestBase {
@@ -112,6 +113,7 @@ const formatServerForManifest = ({
   runtime,
   runtimeVersion,
   scale,
+  stickySessions,
 }: ServerResult): ManifestServer => {
   const server: ManifestServer = {
     bundler,
@@ -123,6 +125,7 @@ const formatServerForManifest = ({
     runtime,
     runtimeVersion,
     scale,
+    stickySessions,
   }
 
   if (routes?.length) {

@@ -107,6 +107,7 @@ export const serverConfig = z
     region: serverRegion.optional(),
     scale: serverScale.optional(),
     size: serverSize.optional(),
+    stickySessions: z.boolean().optional(),
   })
   .strict()
 

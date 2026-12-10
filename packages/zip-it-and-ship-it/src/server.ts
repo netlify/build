@@ -85,6 +85,7 @@ export interface NetlifyServerConfig {
   region?: string
   scale?: ServerScale
   size?: string
+  stickySessions?: boolean
 }
 
 const parseNetlifyServerConfig = (config: NetlifyServerConfig = {}): ServerConfig => {
@@ -131,6 +132,7 @@ const mergeServerConfig = (inSource: ServerConfig, fromNetlifyConfig: ServerConf
   region: inSource.region ?? fromNetlifyConfig.region,
   scale: mergeServerScale(inSource.scale, fromNetlifyConfig.scale),
   size: inSource.size ?? fromNetlifyConfig.size,
+  stickySessions: inSource.stickySessions ?? fromNetlifyConfig.stickySessions,
 })
 
 /**
@@ -160,6 +162,7 @@ export type ServerResult = {
   runtimeVersion?: string
   scale?: ServerScale
   size?: number
+  stickySessions?: boolean
 }
 
 /**
@@ -285,5 +288,6 @@ export const bundleServer = async (
     runtimeVersion: result.runtimeVersion,
     scale: config.scale,
     size: result.size,
+    stickySessions: config.stickySessions,
   })
 }
