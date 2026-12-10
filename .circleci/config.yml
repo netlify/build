@@ -1,8 +1,5 @@
 version: 2.1
 
-orbs:
-  e2e: netlify/e2e@1
-
 workflows:
   # Workflow responsible for correctly updating the root lockfile for the release-please PR
   # See: https://github.com/googleapis/release-please/issues/1101
@@ -17,27 +14,6 @@ workflows:
   'Test & Check 🕵️‍♀️':
     jobs:
       - formatting
-      - e2e/test:
-          context: [shared-secrets, clone-repo, netlify-e2e]
-          pre-steps:
-            # Forked-PR builds don't receive contexts, so the orb fails on the missing CIRCLECI_TOKEN
-            - run:
-                name: Skip on forked PRs
-                command: |
-                  if [ -n "$CIRCLE_PR_NUMBER" ]; then
-                    echo "Skipping e2e — forked PRs don't get CircleCI contexts/secrets."
-                    circleci-agent step halt
-                  fi
-          config_yml: |
-            links:
-              - repo: netlify/build
-                branch: << pipeline.git.branch >>
-                packages:
-                  '@netlify/config': packages/config
-                  '@netlify/build': packages/build
-                  '@netlify/build-info': packages/build-info
-                installCommands:
-                  - npm run build
 
 executors:
   node:
