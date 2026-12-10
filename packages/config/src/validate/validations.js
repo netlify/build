@@ -47,7 +47,7 @@ const isValidFunctionMemory = (value) => {
   return Number.isInteger(megabytes) && megabytes >= FUNCTION_MEMORY_MIN_MB && megabytes <= FUNCTION_MEMORY_MAX_MB
 }
 
-const SERVER_PROPERTIES = ['excludedPath', 'includedFiles', 'path', 'region', 'scale', 'size']
+const SERVER_PROPERTIES = ['excludedPath', 'includedFiles', 'path', 'region', 'scale', 'size', 'stickySessions']
 // Set only through the Frameworks API.
 const SERVER_INTERNAL_PROPERTIES = ['generator']
 const SERVER_REGIONS = ['cmh', 'fra']
@@ -485,6 +485,12 @@ export const POST_NORMALIZE_VALIDATIONS = [
     check: ({ min, max }) => min === undefined || max === undefined || min <= max,
     message: 'must have a "min" less than or equal to its "max".',
     example: () => ({ server: { scale: { min: 0, max: 3 } } }),
+  },
+  {
+    property: 'server.stickySessions',
+    check: isBoolean,
+    message: 'must be a boolean.',
+    example: () => ({ server: { stickySessions: true } }),
   },
   ...edgeFunctionValidations,
 ]

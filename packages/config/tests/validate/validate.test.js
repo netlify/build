@@ -462,3 +462,8 @@ test('server.scale: min less than or equal to max', async () => {
   const output = await new Fixture(import.meta.url, './fixtures/server_scale_min_above_max').runWithConfig()
   expect(normalizeOutput(output)).toMatchSnapshot()
 })
+
+test('server.stickySessions: boolean', async () => {
+  const output = await new Fixture(import.meta.url, './fixtures/server_sticky_sessions_not_boolean').runWithConfig()
+  expect(normalizeOutput(output)).toMatchSnapshot()
+})

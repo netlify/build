@@ -2519,6 +2519,21 @@ Valid syntax
   size = "small""
 `;
 
+exports[`server.stickySessions: boolean 1`] = `
+"When resolving config file packages/config/tests/validate/fixtures/server_sticky_sessions_not_boolean/netlify.toml:
+Configuration property server.stickySessions must be a boolean.
+
+Invalid syntax
+
+  [server]
+  stickySessions = "yes"
+
+Valid syntax
+
+  [server]
+  stickySessions = true"
+`;
+
 exports[`server: object 1`] = `
 "When resolving config file packages/config/tests/validate/fixtures/server_not_object/netlify.toml:
 Configuration property server must be a plain object.
@@ -2543,6 +2558,7 @@ Configuration property server has unknown properties. Valid properties are:
   - region
   - scale
   - size
+  - stickySessions
 
 Invalid syntax
 
