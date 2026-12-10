@@ -562,6 +562,10 @@
           "description": "Size of the instances the server runs on: `small` (1 GB of memory, 1 shared vCPU), `medium` (2 GB, 1 vCPU) or `large` (4 GB, 2 vCPUs). Defaults to `small`.",
           "pattern": "^(?:[sS][mM][aA][lL][lL]|[mM][eE][dD][iI][uU][mM]|[lL][aA][rR][gG][eE])$",
           "examples": ["small", "medium", "large"]
+        },
+        "stickySessions": {
+          "type": "boolean",
+          "description": "Whether we send a visitor's requests back to the instance that served them last, if it's available. Defaults to `false`."
         }
       },
       "additionalProperties": false
