@@ -105,6 +105,22 @@
   * dependencies
     * @netlify/config bumped from ^20.8.0 to ^20.8.1
 
+## [37.11.0](https://github.com/netlify/build/compare/build-v37.10.2...build-v37.11.0) (2026-12-10)
+
+
+### Features
+
+* **server:** add `stickySessions` configuration property ([#7338](https://github.com/netlify/build/issues/7338)) ([2894175](https://github.com/netlify/build/commit/289417526a42454e2732bae44342602448ccffb5))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/config bumped from ^25.8.1 to ^25.9.0
+    * @netlify/functions-utils bumped from ^7.1.23 to ^7.1.24
+    * @netlify/zip-it-and-ship-it bumped from 16.7.0 to 16.8.0
+
 ## [37.10.2](https://github.com/netlify/build/compare/build-v37.10.1...build-v37.10.2) (2026-12-04)
 
 
