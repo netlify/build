@@ -26,6 +26,19 @@ test('mergeConfigs() with concatenateArrays puts later plugins first, without me
   })
 })
 
+test('mergeConfigs() merges only plugin lists by package, not arrays inside plugins that look like them', () => {
+  const deps = [
+    { package: 'x', version: 1 },
+    { package: 'x', version: 2 },
+  ]
+  const merged = mergeConfigs([
+    { plugins: [{ package: 'one', inputs: { deps: [] } }] },
+    { plugins: [{ package: 'one', inputs: { deps } }], build: { list: deps } },
+  ])
+
+  expect(merged).toEqual({ build: { list: deps }, plugins: [{ package: 'one', inputs: { deps } }] })
+})
+
 test('cleanupConfig() prints properties in a fixed order', () => {
   const cleaned = cleanupConfig({
     functionsDirectory: '/repo/netlify/functions',
