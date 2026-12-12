@@ -4,12 +4,12 @@ import { promises as fs } from 'fs'
 import { dirname } from 'path'
 import process from 'process'
 
-import fastSafeStringify from 'fast-safe-stringify'
 import { hideBin } from 'yargs/helpers'
 
 import { isUserError } from '../error.js'
 import { resolveConfig } from '../resolve.js'
 import type { Config } from '../types.js'
+import { isPlainObj } from '../utils/is_plain_obj.js'
 
 import { parseFlags } from './flags.js'
 
@@ -28,11 +28,18 @@ const runCli = async function () {
 /** The API client can't be serialized, so it's replaced by whether there is one. The token is secret. */
 const serializeResult = function ({ api, token: _token, ...result }: Config, stable: boolean): string {
   const printable = api === undefined ? result : { ...result, hasApi: true }
-  // The package's types describe its CommonJS export as the module object, hence `.default`.
-  return stable
-    ? fastSafeStringify.default.stableStringify(printable, undefined, 2)
-    : JSON.stringify(printable, null, 2)
+  return JSON.stringify(printable, stable ? sortKeys : undefined, 2)
 }
+
+// The replacer sees each value after its `toJSON()`, so URLs are already strings.
+const sortKeys = (_key: string, value: unknown): unknown =>
+  isPlainObj(value)
+    ? Object.fromEntries(
+        Object.keys(value)
+          .sort()
+          .map((key) => [key, value[key]]),
+      )
+    : value
 
 // A relative `output` is resolved from the process's directory, not `--cwd`.
 const writeResult = async function (resultJson: string, output: string) {

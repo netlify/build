@@ -1277,8 +1277,9 @@ The result is printed as a JSON object on stdout.
 ### 19.3 Output
 
 - The result with `api` removed and `hasApi: true` appended last when a client existed, and `token` removed.
-- Without `--stable`: `JSON.stringify(result, null, 2)` in insertion order (§1.3). With `--stable`: keys sorted
-  recursively, 2-space indentation. `undefined` values vanish; `logs` appears only with `--buffer`.
+- Without `--stable`: `JSON.stringify(result, null, 2)` in insertion order (§1.3). With `--stable`: keys of plain
+  objects sorted recursively (integer-like keys still first, in numeric order), 2-space indentation. `undefined` values
+  vanish; `logs` appears only with `--buffer`.
 - `--output` unset or `-`: written to stdout with a trailing newline. Otherwise a file path resolved against the process
   cwd (not `--cwd`); parent directories created; no trailing newline; nothing on stdout. `--output=` fails as a bug
   (exit 2) **(quirk)**.
