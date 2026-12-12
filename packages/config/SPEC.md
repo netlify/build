@@ -603,11 +603,12 @@ context is appended after existing packages. Top-level-only plugins are kept.
   strings do override (they are removed later, §9.5).
 - Inputs are deep-merged left to right; later wins. Plain objects merge by key union. On a type mismatch the later value
   replaces the earlier.
-- **Arrays, default mode**: a later array replaces an earlier one, at any depth. Exception: when both arrays consist
-  only of plain objects with a string `package` ("plugin-like"), items are grouped by `package` in first-appearance
-  order (earlier configs first, new packages appended) and each group is deep-merged in order. The merged item's
-  `origin` is the last source's. Detection is by shape at any depth, and an empty array is plugin-like, so a later
-  `plugins: []` does not clear earlier plugins **(quirk)**.
+- **Arrays, default mode**: a later array replaces an earlier one, at any depth. Exception: when two configs both have a
+  `plugins` key, at any depth, and both values consist only of plain objects with a string `package` ("plugin-like"),
+  items are grouped by `package` in first-appearance order (earlier configs first, new packages appended) and each group
+  is deep-merged in order, arrays inside it replaced. The merged item's `origin` is the last source's. An empty array is
+  plugin-like, so a later `plugins: []` does not clear earlier plugins **(quirk)**. A `plugins` array present in only
+  one config is copied as is.
 - **`concatenateArrays: true`**: every array at any depth, including `plugins`, becomes `[...later, ...earlier]`; with
   three inputs `[a, b, c]` the order is `c, b, a`. No grouping by package.
 
