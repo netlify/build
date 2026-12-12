@@ -2,11 +2,10 @@ import { existsSync, readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { fileURLToPath } from 'url'
 
+import { resolveConfig } from '@netlify/config'
 import { Ajv, type SchemaObject } from 'ajv'
 import { parse as loadToml } from 'smol-toml'
 import { describe, expect, test } from 'vitest'
-
-import { resolveConfig } from '../../src/main.js'
 
 // The JSON schema published for `netlify.toml` must agree with the validation
 // that `@netlify/config` performs. Every `netlify.toml` used by the tests of
@@ -32,6 +31,9 @@ const KNOWN_DIFFERENCES: Partial<Record<string, string>> = {
   // Rules that compare values with each other, which JSON schema cannot express.
   'validate/fixtures/plugins_duplicate': 'checks that plugins are unique by package',
   'validate/fixtures/server_scale_min_above_max': 'checks that `min` is not above `max`',
+
+  // Rules that a JSON schema pattern cannot express.
+  'validate/fixtures/function_config_invalid_schedule': 'checks that the cron expression parses',
 
   // Cases where the schema is deliberately stricter.
   'normalize/fixtures/function_config_ambiguous': 'rejects functions named after a functions property',
