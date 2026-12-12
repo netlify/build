@@ -194,7 +194,6 @@ All are user errors unless marked bug. `<prefix>` means §1.4.3 applies.
 | 14.1 | extension `has_build` with a non-URL `version`                                     | `TypeError: Invalid URL` (bug)                                                                                                 |
 | 16.1 | updateConfig file errors                                                           | same texts as §6.5/§6.6, no prefix                                                                                             |
 | 16.1 | updateConfig with no output path                                                   | `TypeError`: `updateConfig() needs configPath or outputConfigPath` (bug)                                                       |
-| 16.3 | TOML serialization of a mixed-type array                                           | `<key>: Array cannot contain values of different types.` (bug)                                                                 |
 | 17.2 | `cleanupConfig` with `build`, `build.environment`, a plugin or its `inputs` `null` | `TypeError`: `<name> must be an object` (bug)                                                                                  |
 | 17.2 | `cleanupConfig` with a non-array `plugins`                                         | `TypeError`: `plugins must be an array` (bug)                                                                                  |
 
@@ -736,8 +735,8 @@ Configuration property <LABEL> <MESSAGE>\n\nInvalid syntax\n\n<INVALID indented 
   the value is the normalized one, so plugin errors show `origin = "config"` and an empty `[plugins.inputs]`, and
   top-level function props appear under `[functions."*"]`.
 - EXAMPLE: the rule's example, serialized the same way. Indentation adds 2 spaces to non-empty lines.
-- An exception while checking or formatting becomes a user error with its own message (e.g. `vcpu = NaN` gives
-  `functions.a.vcpu: Number must be finite.`).
+- An exception while checking or formatting becomes a user error with its own message (e.g. a function value from
+  `inlineConfig` gives `cannot serialize values of type 'function'`).
 
 ### 10.3 Rules
 
@@ -1130,10 +1129,13 @@ Without both `configPath` and `outputConfigPath`, step 8's write throws the bug
 
 ### 16.3 TOML serialization
 
-- Nested tables indented 2 spaces per level; arrays of tables as `[[headers]]`, `[[redirects]]`, `[[edge_functions]]`;
-  the `*` key quoted (`[functions."*"]`); integers without `.0` (`status = 200`), floats kept; integers ≥ 1e21 as
-  `1e+21`; `null`/`undefined` values dropped; an empty object gives an empty table header.
-- A mixed-type array throws a bug `Error`: `<key>: Array cannot contain values of different types.`
+- smol-toml's `stringify`: tables are not indented, and a table holding only tables has no header of its own
+  (`[functions."*"]`, not `[functions]` then `[functions."*"]`); arrays of tables as `[[headers]]`, `[[redirects]]`,
+  `[[edge_functions]]`; other arrays inline (`[ "a", "b" ]`), mixed types allowed; integers without `.0`
+  (`status = 200`), floats kept; integers ≥ 1e21 as `1e+21`; `NaN` and `±Infinity` as `nan` and `±inf`; `null` and
+  `undefined` dropped, including as array items; an empty object gives an empty table header. The output ends with a
+  newline.
+- A function or symbol value throws a bug `TypeError`: `cannot serialize values of type '<type>'`.
 - Each context entry contains the build props twice (§16.1 step 2).
 
 ### 16.4 Simplification

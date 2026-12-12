@@ -1,7 +1,7 @@
-import { parse } from 'smol-toml'
-import tomlify from 'tomlify-j0.4'
+import { parse, stringify } from 'smol-toml'
 
 import type { RawConfig } from './types.js'
+import { isPlainObj } from './utils/is_plain_obj.js'
 
 // A TOML document is always a table. Going through JSON turns dates into strings, `nan` and `inf`
 // into `null`, and gives objects the usual prototype.
@@ -10,9 +10,15 @@ export const parseToml = function (text: string): RawConfig {
 }
 
 export const serializeToml = function (value: unknown): string {
-  return tomlify.toToml(value, { space: 2, replace: serializeInteger })
+  return stringify(removeNullItems(value))
 }
 
-// `tomlify-j0.4` serializes integers as floats, e.g. `200.0`, which breaks `redirects[*].status`.
-const serializeInteger = (_key: string | number, value: unknown): string | false =>
-  Number.isInteger(value) ? String(value) : false
+// TOML has no `null`. smol-toml drops `null` properties itself, but throws on `null` array items.
+const removeNullItems = function (value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.filter((item) => item !== null && item !== undefined).map(removeNullItems)
+  }
+  return isPlainObj(value)
+    ? Object.fromEntries(Object.entries(value).map(([key, child]) => [key, removeNullItems(child)]))
+    : value
+}
