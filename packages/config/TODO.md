@@ -101,8 +101,6 @@ behaviour spec; "quirk" there means kept on purpose, and removing one is a break
 - With `configMutationsOrigin`, every load error is blamed on that origin, including a file syntax error; without it, an
   `inlineConfig` error is prefixed with the file's path. SPEC §1.4.3.
 - Auto-install ignores `host` and `testOpts.host`, so staging builds query the production extension API. SPEC §14.4.
-- `vcpu = NaN` and `memory = NaN`/`Infinity` from code report the TOML serializer's `Number must be finite.`, not the
-  rule message. SPEC §10.2.
 - Binary: surrounding double quotes are stripped, so a JSON string literal can't be passed; `--featureFlags=a, b` gives
   `' b'`; bare or repeated `--featureFlags` is ignored; repeated `--configMutations` parse `"a,b"`. SPEC §19.2.
 - Case duplicates across paths lose the ` for "/a"` suffix: `/a {test, Test}` plus `/b {test}`. SPEC §12.3.

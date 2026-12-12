@@ -160,34 +160,33 @@ command = "npm test"
 [[headers]]
 for = "/path"
 
-  [headers.values]
-  X-Test = "one"
+[headers.values]
+X-Test = "one"
 
-[context]
+[context.production]
+command = "npm test"
 
-  [context.production]
-  command = "npm test"
+[context.production.build]
+command = "npm test"
 
-    [context.production.build]
-    command = "npm test"
+[[context.production.headers]]
+for = "/path"
 
-    [[context.production.headers]]
-    for = "/path"
+[context.production.headers.values]
+X-Test = "one"
 
-      [context.production.headers.values]
-      X-Test = "one"
+[context.main]
+command = "npm test"
 
-  [context.main]
-  command = "npm test"
+[context.main.build]
+command = "npm test"
 
-    [context.main.build]
-    command = "npm test"
+[[context.main.headers]]
+for = "/path"
 
-    [[context.main.headers]]
-    for = "/path"
-
-      [context.main.headers.values]
-      X-Test = "one"`)
+[context.main.headers.values]
+X-Test = "one"
+`)
 })
 
 test('updateConfig() accepts and ignores unknown options such as featureFlags', async () => {

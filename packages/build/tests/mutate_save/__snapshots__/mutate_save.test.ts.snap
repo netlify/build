@@ -76,19 +76,17 @@ Deploy site
   [build]
   command = "node --version"
 
-  [context]
+  [context.production]
+  command = "node --version"
 
-    [context.production]
-    command = "node --version"
+  [context.production.build]
+  command = "node --version"
 
-      [context.production.build]
-      command = "node --version"
+  [context.main]
+  command = "node --version"
 
-    [context.main]
-    command = "node --version"
-
-      [context.main.build]
-      command = "node --version"
+  [context.main.build]
+  command = "node --version"
 
 > Uploaded headers
   No headers
@@ -189,10 +187,8 @@ Deploy site
 
 
 > Uploaded config
-  [build]
-
-    [build.environment]
-    TEST = "test"
+  [build.environment]
+  TEST = "test"
 
   [[plugins]]
   package = "./plugin"
@@ -200,36 +196,26 @@ Deploy site
   [[headers]]
   for = "/external/path"
 
-    [headers.values]
-    test = "three"
+  [headers.values]
+  test = "three"
 
   [[headers]]
   for = "/external/path"
 
-    [headers.values]
-    test = "one"
+  [headers.values]
+  test = "one"
 
-  [context]
+  [context.production.environment]
+  TEST = "test"
 
-    [context.production]
+  [context.production.build.environment]
+  TEST = "test"
 
-      [context.production.environment]
-      TEST = "test"
+  [context.main.environment]
+  TEST = "test"
 
-      [context.production.build]
-
-        [context.production.build.environment]
-        TEST = "test"
-
-    [context.main]
-
-      [context.main.environment]
-      TEST = "test"
-
-      [context.main.build]
-
-        [context.main.build.environment]
-        TEST = "test"
+  [context.main.build.environment]
+  TEST = "test"
 
 > Uploaded headers
   No headers
@@ -354,62 +340,56 @@ Deploy site
   [[headers]]
   for = "/external/path"
 
-    [headers.values]
-    test = "three"
+  [headers.values]
+  test = "three"
 
   [[headers]]
   for = "/external/path"
 
-    [headers.values]
-    test = "one"
+  [headers.values]
+  test = "one"
 
   [[headers]]
   for = "/external/path"
 
-    [headers.values]
-    test = "two"
+  [headers.values]
+  test = "two"
 
-  [context]
+  [[context.production.headers]]
+  for = "/external/path"
 
-    [context.production]
+  [context.production.headers.values]
+  test = "three"
 
-      [[context.production.headers]]
-      for = "/external/path"
+  [[context.production.headers]]
+  for = "/external/path"
 
-        [context.production.headers.values]
-        test = "three"
+  [context.production.headers.values]
+  test = "one"
 
-      [[context.production.headers]]
-      for = "/external/path"
+  [[context.production.headers]]
+  for = "/external/path"
 
-        [context.production.headers.values]
-        test = "one"
+  [context.production.headers.values]
+  test = "two"
 
-      [[context.production.headers]]
-      for = "/external/path"
+  [[context.main.headers]]
+  for = "/external/path"
 
-        [context.production.headers.values]
-        test = "two"
+  [context.main.headers.values]
+  test = "three"
 
-    [context.main]
+  [[context.main.headers]]
+  for = "/external/path"
 
-      [[context.main.headers]]
-      for = "/external/path"
+  [context.main.headers.values]
+  test = "one"
 
-        [context.main.headers.values]
-        test = "three"
+  [[context.main.headers]]
+  for = "/external/path"
 
-      [[context.main.headers]]
-      for = "/external/path"
-
-        [context.main.headers.values]
-        test = "one"
-
-      [[context.main.headers]]
-      for = "/external/path"
-
-        [context.main.headers.values]
-        test = "two"
+  [context.main.headers.values]
+  test = "two"
 
 > Uploaded headers
   No headers
@@ -508,10 +488,8 @@ Deploy site
 
 
 > Uploaded config
-  [build]
-
-    [build.environment]
-    TEST = "test"
+  [build.environment]
+  TEST = "test"
 
   [[plugins]]
   package = "./plugin"
@@ -525,27 +503,17 @@ Deploy site
   from = "/external/path"
   to = "/external/path"
 
-  [context]
+  [context.production.environment]
+  TEST = "test"
 
-    [context.production]
+  [context.production.build.environment]
+  TEST = "test"
 
-      [context.production.environment]
-      TEST = "test"
+  [context.main.environment]
+  TEST = "test"
 
-      [context.production.build]
-
-        [context.production.build.environment]
-        TEST = "test"
-
-    [context.main]
-
-      [context.main.environment]
-      TEST = "test"
-
-      [context.main.build]
-
-        [context.main.build.environment]
-        TEST = "test"
+  [context.main.build.environment]
+  TEST = "test"
 
 > Uploaded headers
   No headers
@@ -680,11 +648,8 @@ Deploy site
   from = "/external/path"
   to = "/external/path"
 
-  [context]
-
-    [context.production]
-
-    [context.main]
+  [context.production]
+  [context.main]
 
 > Uploaded headers
   No headers
@@ -820,19 +785,17 @@ Deploy site
   [[plugins]]
   package = "./plugin"
 
-  [context]
+  [context.production]
+  command = "node --version"
 
-    [context.production]
-    command = "node --version"
+  [context.production.build]
+  command = "node --version"
 
-      [context.production.build]
-      command = "node --version"
+  [context.main]
+  command = "node --version"
 
-    [context.main]
-    command = "node --version"
-
-      [context.main.build]
-      command = "node --version"
+  [context.main.build]
+  command = "node --version"
 
 > Uploaded headers
   No headers
@@ -928,19 +891,17 @@ Deploy site
   [build]
   command = "node --version"
 
-  [context]
+  [context.production]
+  command = "node --version"
 
-    [context.production]
-    command = "node --version"
+  [context.production.build]
+  command = "node --version"
 
-      [context.production.build]
-      command = "node --version"
+  [context.main]
+  command = "node --version"
 
-    [context.main]
-    command = "node --version"
-
-      [context.main.build]
-      command = "node --version"
+  [context.main.build]
+  command = "node --version"
 
 > Uploaded headers
   No headers
@@ -1123,19 +1084,17 @@ Deploy site
   [[plugins]]
   package = "./plugin"
 
-  [context]
+  [context.production]
+  command = "node --version"
 
-    [context.production]
-    command = "node --version"
+  [context.production.build]
+  command = "node --version"
 
-      [context.production.build]
-      command = "node --version"
+  [context.main]
+  command = "node --version"
 
-    [context.main]
-    command = "node --version"
-
-      [context.main.build]
-      command = "node --version"
+  [context.main.build]
+  command = "node --version"
 
 > Uploaded headers
   No headers
@@ -1337,19 +1296,10 @@ Deploy site
   [[plugins]]
   package = "./plugin"
 
-  [context]
-
-    [context.production]
-
-      [[context.production.headers]]
-
-        [context.production.headers.values]
-
-    [context.main]
-
-      [[context.main.headers]]
-
-        [context.main.headers.values]
+  [[context.production.headers]]
+  [context.production.headers.values]
+  [[context.main.headers]]
+  [context.main.headers.values]
 
 > Uploaded headers
   No headers

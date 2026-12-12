@@ -1,5 +1,3 @@
-import indentString from 'indent-string'
-
 import { tagUserError, throwUserError } from '../error.js'
 import { THEME } from '../log.js'
 import { serializeToml } from '../toml.js'
@@ -95,12 +93,18 @@ const getExample = function (value: unknown, path: PathSegment[], rule: Rule): s
   return `
 ${THEME.errorSubHeader('Invalid syntax')}
 
-${indentString(serializeToml(rule.formatInvalid === undefined ? invalid : rule.formatInvalid(invalid)), 2)}
+${formatToml(rule.formatInvalid === undefined ? invalid : rule.formatInvalid(invalid))}
 
 ${THEME.subHeader('Valid syntax')}
 
-${indentString(serializeToml(rule.example(path)), 2)}`
+${formatToml(rule.example(path))}`
 }
+
+// Blank lines are left unindented.
+const formatToml = (value: unknown): string =>
+  serializeToml(value)
+    .trimEnd()
+    .replace(/^(?!\s*$)/gm, '  ')
 
 // Array items are shown alone in their array, so the message shows only the invalid one.
 const wrapInParent = (child: unknown, segment: PathSegment): unknown =>
