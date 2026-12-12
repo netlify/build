@@ -26,6 +26,19 @@ test('mergeConfigs() with concatenateArrays puts later plugins first, without me
   })
 })
 
+test('mergeConfigs() merges only plugin lists by package, not arrays inside plugins that look like them', () => {
+  const deps = [
+    { package: 'x', version: 1 },
+    { package: 'x', version: 2 },
+  ]
+  const merged = mergeConfigs([
+    { plugins: [{ package: 'one', inputs: { deps: [] } }] },
+    { plugins: [{ package: 'one', inputs: { deps } }], build: { list: deps } },
+  ])
+
+  expect(merged).toEqual({ build: { list: deps }, plugins: [{ package: 'one', inputs: { deps } }] })
+})
+
 test('cleanupConfig() prints properties in a fixed order', () => {
   const cleaned = cleanupConfig({
     functionsDirectory: '/repo/netlify/functions',
@@ -35,10 +48,8 @@ test('cleanupConfig() prints properties in a fixed order', () => {
     redirects: [{ from: '/a', to: '/b' }],
     headersOrigin: 'config',
     headers: [{ for: '/', values: { a: 'b' } }],
-    // @ts-expect-error: `cleanupConfig`'s types, inferred from JavaScript, miss most properties
     plugins: [{ package: 'plugin', origin: 'config', inputs: {} }],
     build: {
-      // @ts-expect-error: `cleanupConfig`'s types, inferred from JavaScript, miss most properties
       publishOrigin: 'config',
       publish: '/repo/dist',
       processing: { css: { bundle: true } },
@@ -108,7 +119,6 @@ test('applyMutations() does not mutate its argument, even deeply', () => {
   }
   const copy = structuredClone(inlineConfig)
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- `applyMutations`'s result is untyped until its rewrite
   const result = applyMutations(deepFreeze(inlineConfig), [
     { keys: ['build', 'environment', 'NAME'], value: 'two', event: 'onPreBuild' },
     { keys: ['functions', 'node_bundler'], value: 'esbuild', event: 'onBuild' },
@@ -154,7 +164,6 @@ test('updateConfig() writes the mutations to netlify.toml, over the context and 
     event: 'onPostBuild',
   }
 
-  // @ts-expect-error: `updateConfig`'s types, inferred from JavaScript, require `logs` and `featureFlags`
   await updateConfig([COMMAND_MUTATION, headersMutation], { ...paths, ...CONTEXT })
 
   // Current behaviour: each context entry repeats the build properties both at its top level and under build.
@@ -164,45 +173,42 @@ command = "npm test"
 [[headers]]
 for = "/path"
 
-  [headers.values]
-  X-Test = "one"
+[headers.values]
+X-Test = "one"
 
-[context]
+[context.production]
+command = "npm test"
 
-  [context.production]
-  command = "npm test"
+[context.production.build]
+command = "npm test"
 
-    [context.production.build]
-    command = "npm test"
+[[context.production.headers]]
+for = "/path"
 
-    [[context.production.headers]]
-    for = "/path"
+[context.production.headers.values]
+X-Test = "one"
 
-      [context.production.headers.values]
-      X-Test = "one"
+[context.main]
+command = "npm test"
 
-  [context.main]
-  command = "npm test"
+[context.main.build]
+command = "npm test"
 
-    [context.main.build]
-    command = "npm test"
+[[context.main.headers]]
+for = "/path"
 
-    [[context.main.headers]]
-    for = "/path"
-
-      [context.main.headers.values]
-      X-Test = "one"`)
+[context.main.headers.values]
+X-Test = "one"
+`)
 })
 
 test('updateConfig() accepts and ignores unknown options such as featureFlags', async () => {
   const paths = await writeSiteFiles({})
-  // @ts-expect-error: `updateConfig`'s types, inferred from JavaScript, require `logs` and `featureFlags`
   await updateConfig([COMMAND_MUTATION], { ...paths, ...CONTEXT })
   const withoutFeatureFlags = await readFile(paths.configPath, 'utf8')
   await rm(paths.configPath)
 
   const optionsWithFeatureFlags = { ...paths, ...CONTEXT, featureFlags: { some_flag: true } }
-  // @ts-expect-error: `updateConfig`'s types, inferred from JavaScript, require `logs`
   await updateConfig([COMMAND_MUTATION], optionsWithFeatureFlags)
 
   expect(await readFile(paths.configPath, 'utf8')).toBe(withoutFeatureFlags)
@@ -222,7 +228,6 @@ test('updateConfig() backs up the site files under fixed names, whatever they ar
     redirectsPath: join(buildDir, 'custom_redirects'),
   }
 
-  // @ts-expect-error: `updateConfig`'s types, inferred from JavaScript, require `logs` and `featureFlags`
   await updateConfig([COMMAND_MUTATION], { ...paths, ...CONTEXT })
 
   const backupDir = join(buildDir, '.netlify', 'deploy')

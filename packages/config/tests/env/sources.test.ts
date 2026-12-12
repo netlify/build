@@ -11,12 +11,14 @@ const CACHED_ENV = {
 }
 
 // A cached config is returned as-is unless a `defaultConfig` is also given, as netlify-cli does.
-const resolveWithCachedEnv = async (fixtureName: string) =>
-  asConfig(
+const resolveWithCachedEnv = async (fixtureName: string) => {
+  const cachedConfig = await new Fixture(import.meta.url, `./fixtures/${fixtureName}`).runWithConfigAsObject()
+  return asConfig(
     await new Fixture(import.meta.url, `./fixtures/${fixtureName}`)
-      .withFlags({ cachedConfig: { env: CACHED_ENV }, defaultConfig: {} })
+      .withFlags({ cachedConfig: { ...cachedConfig, env: CACHED_ENV }, defaultConfig: {} })
       .runWithConfigAsObject(),
   )
+}
 
 test('Keeps the variables a cached config marks as internal', async () => {
   const { env } = await resolveWithCachedEnv('empty')
@@ -76,4 +78,27 @@ test('Account variables cannot override read-only variables', async () => {
 
   expect(env['ACCOUNT_VAR']).toEqual({ sources: ['account'], value: 'from account' })
   expect(env['BRANCH']).toEqual({ sources: ['general'], value: 'main' })
+})
+
+test('Uses the environment variables API for a site without build settings', async () => {
+  const { env } = asConfig(
+    await new Fixture(import.meta.url, './fixtures/empty')
+      .withFlags({ token: 'test', siteId: 'test' })
+      .runConfigServerAsObject([
+        {
+          path: '/api/v1/sites/test',
+          response: { account_id: 'team', account_slug: 'team', id: 'test', use_envelope: true },
+        },
+        {
+          path: '/api/v1/accounts/team/env?context_name=production&site_id=test',
+          response: [
+            { key: 'ENVELOPE_VAR', scopes: ['builds'], values: [{ context: 'all', value: 'envelope value' }] },
+          ],
+        },
+        { path: '/api/v1/accounts/team/env?context_name=production', response: [] },
+        { path: '/site/test/integrations/safe', response: [] },
+      ]),
+  )
+
+  expect(env['ENVELOPE_VAR']).toEqual({ sources: ['ui'], value: 'envelope value' })
 })

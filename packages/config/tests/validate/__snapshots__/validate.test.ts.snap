@@ -648,9 +648,7 @@ Configuration property build.command must be a string
 Invalid syntax
 
   [build]
-  command = [
-    true
-  ]
+  command = [ true ]
 
 Valid syntax
 
@@ -714,10 +712,8 @@ Invalid syntax
 
 Valid syntax
 
-  [context]
-
-    [context.production]
-    publish = "dist""
+  [context.production]
+  publish = "dist""
 `;
 
 exports[`build.context: nested property 1`] = `
@@ -745,10 +741,8 @@ Invalid syntax
 
 Valid syntax
 
-  [context]
-
-    [context.production]
-    publish = "dist""
+  [context.production]
+  publish = "dist""
 `;
 
 exports[`build.context: property 1`] = `
@@ -812,12 +806,8 @@ Configuration property build.ignore must be a string.
 
 Invalid syntax
 
-  [build]
-
-    [build.ignore]
-    paths = [
-      "test"
-    ]
+  [build.ignore]
+  paths = [ "test" ]
 
 Valid syntax
 
@@ -1005,17 +995,13 @@ Configuration property edge_functions[0].excludedPath must be a string or array 
 Invalid syntax
 
   [[edge_functions]]
-  excludedPath = [
-    42
-  ]
+  excludedPath = [ 42 ]
 
 Valid syntax
 
   [[edge_functions]]
   path = "/external/path"
-  excludedPath = [
-    "/external/path"
-  ]
+  excludedPath = [ "/external/path" ]
   function = "customise""
 `;
 
@@ -1212,13 +1198,9 @@ Configuration property edge_functions[0].header must be an object with string ke
 Invalid syntax
 
   [[edge_functions]]
-
-    [edge_functions.header]
-    x-bar = [
-      true,
-      false
-    ]
-    x-foo = true
+  [edge_functions.header]
+  x-bar = [ true, false ]
+  x-foo = true
 
 Valid syntax
 
@@ -1226,10 +1208,10 @@ Valid syntax
   path = "/external/path"
   function = "hello"
 
-    [edge_functions.header]
-    x-must-be-present = true
-    x-must-not-be-present = false
-    x-must-match-value = "^(value1|value2)$""
+  [edge_functions.header]
+  x-must-be-present = true
+  x-must-not-be-present = false
+  x-must-match-value = "^(value1|value2)$""
 `;
 
 exports[`edge_functions.any.method: disallowed values 1`] = `
@@ -1239,18 +1221,12 @@ Configuration property edge_functions[0].method must be one of or array of: GET,
 Invalid syntax
 
   [[edge_functions]]
-  method = [
-    "GET",
-    "HEAD"
-  ]
+  method = [ "GET", "HEAD" ]
 
 Valid syntax
 
   [[edge_functions]]
-  method = [
-    "PUT",
-    "DELETE"
-  ]
+  method = [ "PUT", "DELETE" ]
   path = "/external/path"
   function = "hello""
 `;
@@ -1674,10 +1650,7 @@ Configuration property edge_functions must be an array of objects.
 
 Invalid syntax
 
-  edge_functions = [
-    "one",
-    "two"
-  ]
+  edge_functions = [ "one", "two" ]
 
 Valid syntax
 
@@ -1701,13 +1674,8 @@ Invalid syntax
 
 Valid syntax
 
-  [functions]
-
-    [functions.my_function]
-    external_node_modules = [
-      "module-one",
-      "module-two"
-    ]"
+  [functions.my_function]
+  external_node_modules = [ "module-one", "module-two" ]"
 `;
 
 exports[`functions.any.generator: not allowed in netlify.toml 1`] = `
@@ -1716,17 +1684,13 @@ Configuration property functions.hello.generator can only be set by a framework,
 
 Invalid syntax
 
-  [functions]
-
-    [functions.hello]
-    generator = "package-name@1.0.0"
+  [functions.hello]
+  generator = "package-name@1.0.0"
 
 Valid syntax
 
-  [functions]
-
-    [functions.hello]
-    memory = "2gb""
+  [functions.hello]
+  memory = "2gb""
 `;
 
 exports[`functions.deno_import_map: string 1`] = `
@@ -1735,21 +1699,13 @@ Configuration property functions.*.deno_import_map must be a string.
 
 Invalid syntax
 
-  [functions]
-
-    [functions."*"]
-    deno_import_map = [
-      "not",
-      "a",
-      "string"
-    ]
+  [functions."*"]
+  deno_import_map = [ "not", "a", "string" ]
 
 Valid syntax
 
-  [functions]
-
-    [functions."*"]
-    deno_import_map = "path/to/import_map.json""
+  [functions."*"]
+  deno_import_map = "path/to/import_map.json""
 `;
 
 exports[`functions.directory: defined on the main functions object 1`] = `
@@ -1758,10 +1714,8 @@ Configuration property functions.my-function.directory must be defined on the ma
 
 Invalid syntax
 
-  [functions]
-
-    [functions.my-function]
-    directory = "my-function-directory"
+  [functions.my-function]
+  directory = "my-function-directory"
 
 Valid syntax
 
@@ -1775,20 +1729,13 @@ Configuration property functions.*.external_node_modules must be an array of str
 
 Invalid syntax
 
-  [functions]
-
-    [functions."*"]
-    external_node_modules = "not-an-array"
+  [functions."*"]
+  external_node_modules = "not-an-array"
 
 Valid syntax
 
-  [functions]
-
-    [functions."*"]
-    external_node_modules = [
-      "module-one",
-      "module-two"
-    ]"
+  [functions."*"]
+  external_node_modules = [ "module-one", "module-two" ]"
 `;
 
 exports[`functions.generator: allowed as the name of a function 1`] = `
@@ -1949,20 +1896,13 @@ Configuration property functions.*.ignored_node_modules must be an array of stri
 
 Invalid syntax
 
-  [functions]
-
-    [functions."*"]
-    ignored_node_modules = 123456
+  [functions."*"]
+  ignored_node_modules = 123456
 
 Valid syntax
 
-  [functions]
-
-    [functions."*"]
-    ignored_node_modules = [
-      "module-one",
-      "module-two"
-    ]"
+  [functions."*"]
+  ignored_node_modules = [ "module-one", "module-two" ]"
 `;
 
 exports[`functions.included_files: is array of strings 1`] = `
@@ -1971,20 +1911,13 @@ Configuration property functions.*.included_files must be an array of strings.
 
 Invalid syntax
 
-  [functions]
-
-    [functions."*"]
-    included_files = "not-an-array"
+  [functions."*"]
+  included_files = "not-an-array"
 
 Valid syntax
 
-  [functions]
-
-    [functions."*"]
-    included_files = [
-      "directory-one/file1",
-      "directory-two/**/*.jpg"
-    ]"
+  [functions."*"]
+  included_files = [ "directory-one/file1", "directory-two/**/*.jpg" ]"
 `;
 
 exports[`functions.memory and functions.vcpu: mutually exclusive 1`] = `
@@ -1993,18 +1926,14 @@ Configuration property functions.* "memory" and "vcpu" are mutually exclusive.
 
 Invalid syntax
 
-  [functions]
-
-    [functions."*"]
-    vcpu = 1
-    memory = "2gb"
+  [functions."*"]
+  vcpu = 1
+  memory = "2gb"
 
 Valid syntax
 
-  [functions]
-
-    [functions."*"]
-    memory = "2gb""
+  [functions."*"]
+  memory = "2gb""
 `;
 
 exports[`functions.memory: within the allowed range 1`] = `
@@ -2013,17 +1942,13 @@ Configuration property functions.*.memory must be between 1024 and 4096 MB, as a
 
 Invalid syntax
 
-  [functions]
-
-    [functions."*"]
-    memory = "8gb"
+  [functions."*"]
+  memory = "8gb"
 
 Valid syntax
 
-  [functions]
-
-    [functions."*"]
-    memory = "2gb""
+  [functions."*"]
+  memory = "2gb""
 `;
 
 exports[`functions.node_bundler: one of supported bundlers 1`] = `
@@ -2032,17 +1957,13 @@ Configuration property functions.*.node_bundler must be one of: esbuild, nft, zi
 
 Invalid syntax
 
-  [functions]
-
-    [functions."*"]
-    node_bundler = "magicpack"
+  [functions."*"]
+  node_bundler = "magicpack"
 
 Valid syntax
 
-  [functions]
-
-    [functions."*"]
-    node_bundler = "esbuild""
+  [functions."*"]
+  node_bundler = "esbuild""
 `;
 
 exports[`functions: object 1`] = `
@@ -2056,10 +1977,7 @@ Invalid syntax
 Valid syntax
 
   [functions]
-  external_node_modules = [
-    "module-one",
-    "module-two"
-  ]"
+  external_node_modules = [ "module-one", "module-two" ]"
 `;
 
 exports[`plugins.any.enabled removed 1`] = `
@@ -2076,15 +1994,15 @@ Invalid syntax
   package = "./plugin.js"
   enabled = true
 
-    [plugins.inputs]
+  [plugins.inputs]
 
 Valid syntax
 
   [[plugins]]
   package = "netlify-plugin-one"
 
-    [plugins.inputs]
-    port = 80"
+  [plugins.inputs]
+  port = 80"
 `;
 
 exports[`plugins.any.id backward compatibility 1`] = `
@@ -2100,15 +2018,15 @@ Invalid syntax
   origin = "config"
   id = "test"
 
-    [plugins.inputs]
+  [plugins.inputs]
 
 Valid syntax
 
   [[plugins]]
   package = "netlify-plugin-one"
 
-    [plugins.inputs]
-    port = 80"
+  [plugins.inputs]
+  port = 80"
 `;
 
 exports[`plugins.any.inputs: object 1`] = `
@@ -2125,8 +2043,8 @@ Valid syntax
   [[plugins]]
   package = "netlify-plugin-one"
 
-    [plugins.inputs]
-    port = 80"
+  [plugins.inputs]
+  port = 80"
 `;
 
 exports[`plugins.any.package: required 1`] = `
@@ -2138,7 +2056,7 @@ Invalid syntax
   [[plugins]]
   origin = "config"
 
-    [plugins.inputs]
+  [plugins.inputs]
 
 Valid syntax
 
@@ -2220,15 +2138,15 @@ Invalid syntax
   origin = "config"
   test = true
 
-    [plugins.inputs]
+  [plugins.inputs]
 
 Valid syntax
 
   [[plugins]]
   package = "netlify-plugin-one"
 
-    [plugins.inputs]
-    port = 80"
+  [plugins.inputs]
+  port = 80"
 `;
 
 exports[`plugins: do not allow duplicates 1`] = `
@@ -2264,9 +2182,7 @@ Configuration property plugins must be an array of objects.
 
 Invalid syntax
 
-  plugins = [
-    true
-  ]
+  plugins = [ true ]
 
 Valid syntax
 
@@ -2290,10 +2206,7 @@ Valid syntax
 
   [server]
   path = "/external/path"
-  excludedPath = [
-    "/external/path",
-    "/external/path"
-  ]"
+  excludedPath = [ "/external/path", "/external/path" ]"
 `;
 
 exports[`server.generator: not allowed in netlify.toml 1`] = `
@@ -2324,10 +2237,7 @@ Invalid syntax
 Valid syntax
 
   [server]
-  includedFiles = [
-    "data/**",
-    "templates/*.html"
-  ]"
+  includedFiles = [ "data/**", "templates/*.html" ]"
 `;
 
 exports[`server.path: paths starting with a slash 1`] = `
@@ -2337,18 +2247,12 @@ Configuration property server.path must be a path starting with "/", or an array
 Invalid syntax
 
   [server]
-  path = [
-    "/external/path",
-    "auth"
-  ]
+  path = [ "/external/path", "auth" ]
 
 Valid syntax
 
   [server]
-  path = [
-    "/external/path",
-    "/external/path"
-  ]"
+  path = [ "/external/path", "/external/path" ]"
 `;
 
 exports[`server.region: one of the server regions 1`] = `
@@ -2372,17 +2276,13 @@ Configuration property server.scale.max must be an integer greater than or equal
 
 Invalid syntax
 
-  [server]
-
-    [server.scale]
-    max = 0
+  [server.scale]
+  max = 0
 
 Valid syntax
 
-  [server]
-
-    [server.scale]
-    max = 3"
+  [server.scale]
+  max = 3"
 `;
 
 exports[`server.scale.max: not a string 1`] = `
@@ -2391,17 +2291,13 @@ Configuration property server.scale.max must be an integer greater than or equal
 
 Invalid syntax
 
-  [server]
-
-    [server.scale]
-    max = "3"
+  [server.scale]
+  max = "3"
 
 Valid syntax
 
-  [server]
-
-    [server.scale]
-    max = 3"
+  [server.scale]
+  max = 3"
 `;
 
 exports[`server.scale.min: integer greater than or equal to 0 1`] = `
@@ -2410,17 +2306,13 @@ Configuration property server.scale.min must be an integer greater than or equal
 
 Invalid syntax
 
-  [server]
-
-    [server.scale]
-    min = -1
+  [server.scale]
+  min = -1
 
 Valid syntax
 
-  [server]
-
-    [server.scale]
-    min = 0"
+  [server.scale]
+  min = 0"
 `;
 
 exports[`server.scale.min: not a fraction 1`] = `
@@ -2429,17 +2321,13 @@ Configuration property server.scale.min must be an integer greater than or equal
 
 Invalid syntax
 
-  [server]
-
-    [server.scale]
-    min = 1.5
+  [server.scale]
+  min = 1.5
 
 Valid syntax
 
-  [server]
-
-    [server.scale]
-    min = 0"
+  [server.scale]
+  min = 0"
 `;
 
 exports[`server.scale: min less than or equal to max 1`] = `
@@ -2448,19 +2336,15 @@ Configuration property server.scale must have a "min" less than or equal to its 
 
 Invalid syntax
 
-  [server]
-
-    [server.scale]
-    min = 4
-    max = 2
+  [server.scale]
+  min = 4
+  max = 2
 
 Valid syntax
 
-  [server]
-
-    [server.scale]
-    min = 0
-    max = 3"
+  [server.scale]
+  min = 0
+  max = 3"
 `;
 
 exports[`server.scale: object 1`] = `
@@ -2474,11 +2358,9 @@ Invalid syntax
 
 Valid syntax
 
-  [server]
-
-    [server.scale]
-    min = 0
-    max = 3"
+  [server.scale]
+  min = 0
+  max = 3"
 `;
 
 exports[`server.scale: unknown property 1`] = `
@@ -2489,19 +2371,15 @@ Configuration property server.scale has unknown properties. Valid properties are
 
 Invalid syntax
 
-  [server]
-
-    [server.scale]
-    max = 3
-    target = 2
+  [server.scale]
+  max = 3
+  target = 2
 
 Valid syntax
 
-  [server]
-
-    [server.scale]
-    min = 0
-    max = 3"
+  [server.scale]
+  min = 0
+  max = 3"
 `;
 
 exports[`server.size: one of the server sizes 1`] = `

@@ -37,10 +37,10 @@ export default tseslint.config(
   },
   // The base tsconfig includes every file, so it would shadow a package's stricter tsconfig.
   {
-    files: ['packages/config/tests/**/*.ts'],
+    files: ['packages/config/src/**/*.ts', 'packages/config/tests/**/*.ts'],
     languageOptions: {
       parserOptions: {
-        project: ['./packages/config/tests/tsconfig.json'],
+        project: ['./packages/config/tsconfig.json', './packages/config/tests/tsconfig.json'],
       },
     },
   },
@@ -171,7 +171,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['packages/config/src/log/theme.js'],
+    files: ['packages/config/src/log.ts'],
     rules: {
       // util.styleText exists in 22.12.0 and works fine, it was only
       // marked stable in 22.13.0

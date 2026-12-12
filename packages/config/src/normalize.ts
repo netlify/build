@@ -1,44 +1,67 @@
-import { normalizeFunctionsProps, WILDCARD_ALL } from './functions_config.js'
 import { mergeConfigs } from './merge.js'
-import { DEFAULT_ORIGIN } from './origin.js'
-import { removeFalsy, removeUndefined } from './utils/remove_falsy.js'
+import { isDefined, removeUnset, spreadValue } from './normalize_values.js'
+import type {
+  FunctionConfig,
+  FunctionsDirectoryOrigin,
+  Logs,
+  NormalizedConfig,
+  RawConfig,
+  SourceEntry,
+} from './types.js'
+import { isPlainObj } from './utils/is_plain_obj.js'
+import { checkMerged, checkNormalized, warnUnexpectedConfig } from './validate/rules.js'
 
-/**
- * Normalize configuration object
- */
-export const normalizeConfig = function (config: $TSFixMe, packagePath?: string) {
-  const configA = removeEmpty(config)
-  const { build, functions, plugins, server, ...configB } = mergeConfigs([
-    DEFAULT_CONFIG(packagePath),
-    configA,
-  ]) as $TSFixMe
-  const { build: buildA, functions: functionsA, functionsDirectoryProps } = normalizeFunctionsProps(build, functions)
-  const pluginsA = plugins.map(normalizePlugin)
-  const serverProps = server === undefined ? {} : { server: normalizeServer(server) }
+export const WILDCARD_ALL = '*'
+
+/** Properties of a function's configuration, which `functions.<property>` sets for every function. */
+export const FUNCTION_CONFIG_PROPERTIES = new Set<string>([
+  'deno_import_map',
+  'directory',
+  'external_node_modules',
+  'generator',
+  'ignored_node_modules',
+  'included_files',
+  'memory',
+  'node_bundler',
+  'region',
+  'schedule',
+  'vcpu',
+] satisfies readonly (keyof FunctionConfig)[])
+
+export const normalizeConfig = function (
+  config: SourceEntry,
+  { packagePath, logs }: { packagePath: string | undefined; logs: Logs | undefined },
+): NormalizedConfig {
+  checkMerged(config)
+  const normalized = normalize(config, packagePath)
+  checkNormalized(normalized)
+  return warnUnexpectedConfig(normalized, logs)
+}
+
+const normalize = function (config: SourceEntry, packagePath: string | undefined): RawConfig {
+  const { build, functions, plugins, server, ...rest } = mergeConfigs([getDefaults(packagePath), removeBlanks(config)])
+  const { functions: v1FunctionsDirectory, ...buildWithoutFunctions } = spreadValue(build)
+  const { functions: normalizedFunctions, directory } = normalizeFunctions(spreadValue(functions))
   return {
-    ...configB,
-    build: buildA,
-    functions: functionsA,
-    plugins: pluginsA,
-    ...serverProps,
-    ...functionsDirectoryProps,
+    ...rest,
+    build: buildWithoutFunctions,
+    functions: normalizedFunctions,
+    plugins: Array.isArray(plugins) ? plugins.map(normalizePlugin) : plugins,
+    ...(server === undefined ? {} : { server: normalizeServer(server) }),
+    ...getFunctionsDirectory(directory, v1FunctionsDirectory),
   }
 }
 
-/**
- * Remove empty strings.
- * This notably ensures that empty strings in the build command are removed.
- * Otherwise, those would be run during builds, making the build fail.
- */
-const removeEmpty = function ({ build, ...config }) {
-  return removeFalsy({ ...config, build: removeFalsy(build) })
+// A blank value in a source erases the lower sources' value: merging let it win.
+const removeBlanks = function ({ build, ...config }: SourceEntry): RawConfig {
+  return removeUnset({ ...config, build: removeUnset(build) })
 }
 
-const DEFAULT_CONFIG = (packagePath?: string) => ({
+const getDefaults = (packagePath: string | undefined): RawConfig => ({
   build: {
     environment: {},
-    publish: packagePath || '.',
-    publishOrigin: DEFAULT_ORIGIN,
+    publish: packagePath === undefined || packagePath === '' ? '.' : packagePath,
+    publishOrigin: 'default',
     processing: { css: {}, html: {}, images: {}, js: {} },
     services: {},
   },
@@ -46,14 +69,65 @@ const DEFAULT_CONFIG = (packagePath?: string) => ({
   plugins: [],
 })
 
-const normalizePlugin = function ({ inputs = {}, ...plugin }) {
-  return removeFalsy({ ...plugin, inputs })
+// `inputs: null` is removed with the other unset properties, so that plugin has no `inputs`.
+const normalizePlugin = function (plugin: unknown): RawConfig {
+  const { inputs, ...rest } = spreadValue(plugin)
+  return removeUnset({ ...rest, inputs: inputs === undefined ? {} : inputs })
 }
 
-const lowerCase = (value: unknown) => (typeof value === 'string' ? value.toLowerCase() : value)
+const lowerCase = (value: unknown): unknown => (typeof value === 'string' ? value.toLowerCase() : value)
 
-// `region` and `size` take a fixed set of values, which can be written in any
-// case.
-const normalizeServer = function ({ region, size, ...server }: Record<string, unknown>) {
-  return removeUndefined({ ...server, region: lowerCase(region), size: lowerCase(size) })
+// `region` and `size` take a fixed set of values, which can be written in any case.
+const normalizeServer = function (server: unknown): RawConfig {
+  const { region, size, ...rest } = spreadValue(server)
+  return Object.fromEntries(
+    Object.entries({ ...rest, region: lowerCase(region), size: lowerCase(size) }).filter(([, value]) =>
+      isDefined(value),
+    ),
+  )
+}
+
+// Moves `functions.<property>` into `'*'`, where existing values win, and `'*'.directory` out of it.
+const normalizeFunctions = function ({ [WILDCARD_ALL]: wildcard, ...functions }: RawConfig): {
+  functions: RawConfig
+  directory: unknown
+} {
+  const withWildcard = Object.entries(functions).reduce<RawConfig>(
+    (all, [name, value]) =>
+      isTopLevelFunctionsProp(name, value)
+        ? { ...all, [WILDCARD_ALL]: { [name]: value, ...spreadValue(all[WILDCARD_ALL]) } }
+        : { ...all, [name]: value },
+    { [WILDCARD_ALL]: wildcard },
+  )
+  // `'*'` goes last. A `null` one is left for validation to report.
+  const { [WILDCARD_ALL]: normalizedWildcard, ...namedFunctions } = withWildcard
+  if (normalizedWildcard === null) {
+    return { functions: { ...namedFunctions, [WILDCARD_ALL]: null }, directory: undefined }
+  }
+
+  const { directory, ...wildcardConfig } = spreadValue(normalizedWildcard)
+  return { functions: { ...namedFunctions, [WILDCARD_ALL]: wildcardConfig }, directory }
+}
+
+/**
+ * Whether `functions.<name>` is a property for every function rather than a function's configuration.
+ * No property takes an object, so an object, e.g. `[functions.generator]`, names a function.
+ */
+export const isTopLevelFunctionsProp = (name: string, value: unknown): boolean =>
+  FUNCTION_CONFIG_PROPERTIES.has(name) && !isPlainObj(value)
+
+// QUIRK: the origin says `config` whichever source set the directory, e.g. `defaultConfig`.
+const getFunctionsDirectory = function (
+  directory: unknown,
+  v1Directory: unknown,
+): { functionsDirectory?: unknown; functionsDirectoryOrigin?: FunctionsDirectoryOrigin } {
+  if (isDefined(directory)) {
+    return { functionsDirectory: directory, functionsDirectoryOrigin: 'config' }
+  }
+
+  if (isDefined(v1Directory)) {
+    return { functionsDirectory: v1Directory, functionsDirectoryOrigin: 'config-v1' }
+  }
+
+  return {}
 }
