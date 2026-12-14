@@ -6,7 +6,7 @@ import { init, parse } from 'es-module-lexer'
 import { FunctionBundlingUserError } from '../../../../utils/error.js'
 import { tsExtensions } from '../../utils/module_format.js'
 
-import { checkRelativeImports } from './import_checks.js'
+import { checkRelativeImports, checkTypeImports } from './import_checks.js'
 import {
   getErrorInfo,
   getNamedPath,
@@ -147,7 +147,8 @@ export const readSource = async ({
     return { tracedSource }
   }
 
-  const imports = parsed[0].filter(({ n: specifier }) => specifier !== undefined && RELATIVE_SPECIFIER.test(specifier))
+  const [allImports, exports] = parsed
+  const imports = allImports.filter(({ n: specifier }) => specifier !== undefined && RELATIVE_SPECIFIER.test(specifier))
 
   await checkRelativeImports({ imports, name, path })
 
@@ -155,7 +156,15 @@ export const readSource = async ({
     return { tracedSource }
   }
 
-  return { local: { imports, source: tracedSource }, tracedSource }
+  return {
+    local: {
+      imports,
+      source: tracedSource,
+      typeScriptSource: isTypeScript ? source : undefined,
+      valueExports: new Set(exports.map(({ n: exportName }) => exportName)),
+    },
+    tracedSource,
+  }
 }
 
 /**
@@ -265,7 +274,8 @@ const rewriteImports = ({
 
 /**
  * Returns the aliases that turn TypeScript files into JavaScript files in the
- * archive, and the sources that replace the files we strip or rewrite.
+ * archive, and the sources that replace the files we strip or rewrite. It fails
+ * the build first if an import would fail when Node.js loads the server.
  */
 export const getStrippedFiles = ({
   includedPaths,
@@ -282,6 +292,8 @@ export const getStrippedFiles = ({
   resolvedImports: ResolvedImports
   tracedPaths: string[]
 }) => {
+  checkTypeImports({ localFiles, name, resolvedImports })
+
   const archived = new Set([...tracedPaths, ...includedPaths])
   const renamable = getRenamableFiles({ localFiles, mainFile, resolvedImports })
   const aliases = new Map<string, string>()

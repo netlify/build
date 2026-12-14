@@ -15,6 +15,12 @@ export interface LocalFile {
 
   // The file's source, without its types if it's a TypeScript file.
   source: string
+
+  // The file's original source, if it's a TypeScript file.
+  typeScriptSource?: string
+
+  // The names the file exports as values, as `es-module-lexer` reports them.
+  valueExports: Set<string>
 }
 
 export interface ResolvedImport {
