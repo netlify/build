@@ -6,7 +6,7 @@ import { init, parse } from 'es-module-lexer'
 import { FunctionBundlingUserError } from '../../../../utils/error.js'
 import { tsExtensions } from '../../utils/module_format.js'
 
-import { checkRelativeImports, checkTypeImports } from './import_checks.js'
+import { checkRelativeImports, checkTypeImports, checkUnresolvedImports } from './import_checks.js'
 import {
   getErrorInfo,
   getNamedPath,
@@ -97,8 +97,8 @@ const stripTypes = ({ name, path, source }: { name: string; path: string; source
  * - `tracedSource` is the code NFT parses to find the file's imports. For a
  *   TypeScript file, it's the code with the types stripped.
  * - `local` is only set for the server's own files, outside `node_modules`,
- *   that have types or relative imports. It holds the stripped code and the
- *   imports, which we use later to rename the files and rewrite the imports.
+ *   that are TypeScript or use `import` and `export`. It holds what we need to
+ *   check the imports, rename the files and rewrite the imports.
  *
  * It also fails the build if a relative import points to a missing file.
  */
@@ -149,17 +149,15 @@ export const readSource = async ({
 
   const [allImports, exports] = parsed
   const imports = allImports.filter(({ n: specifier }) => specifier !== undefined && RELATIVE_SPECIFIER.test(specifier))
+  const staticImports = allImports.filter(({ d: dynamicStart, n: specifier }) => dynamicStart === -1 && specifier)
 
   await checkRelativeImports({ imports, name, path })
-
-  if (!isTypeScript && imports.length === 0) {
-    return { tracedSource }
-  }
 
   return {
     local: {
       imports,
       source: tracedSource,
+      staticImports: new Set(staticImports.map(({ n: specifier }) => specifier ?? '')),
       typeScriptSource: isTypeScript ? source : undefined,
       valueExports: new Set(exports.map(({ n: exportName }) => exportName)),
     },
@@ -290,6 +288,7 @@ export const getStrippedFiles = ({
   name,
   resolvedImports,
   tracedPaths,
+  unresolvedImports,
 }: {
   includedPaths: string[]
   localFiles: Map<string, LocalFile>
@@ -297,7 +296,9 @@ export const getStrippedFiles = ({
   name: string
   resolvedImports: ResolvedImports
   tracedPaths: string[]
+  unresolvedImports: Map<string, Set<string>>
 }) => {
+  checkUnresolvedImports({ localFiles, name, resolvedImports, unresolvedImports })
   checkTypeImports({ localFiles, name, resolvedImports })
 
   const archived = new Set([...tracedPaths, ...includedPaths])

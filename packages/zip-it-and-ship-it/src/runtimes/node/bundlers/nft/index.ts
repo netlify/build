@@ -159,6 +159,7 @@ const traceFilesAndTranspile = async function ({
     runtimeAPIVersion === 2 || isTSFunction ? await getTransformer(runtimeAPIVersion, mainFile, repositoryRoot) : null
   const localFiles = new Map<string, LocalFile>()
   const resolvedImports: ResolvedImports = new Map()
+  const unresolvedImports = new Map<string, Set<string>>()
   const {
     fileList: dependencyPaths,
     esmFileList,
@@ -250,7 +251,15 @@ const traceFilesAndTranspile = async function ({
         return resolveFrom(specifier)
       }
 
-      const resolved = await resolveWithTypeScript(resolveFrom, specifier)
+      let resolved: string | string[]
+
+      try {
+        resolved = await resolveWithTypeScript(resolveFrom, specifier)
+      } catch (error) {
+        unresolvedImports.set(parent, (unresolvedImports.get(parent) ?? new Set<string>()).add(specifier))
+
+        throw error
+      }
 
       // In a CommonJS file, NFT can resolve the same import twice, once for
       // `require` and once for `import`, so we keep the files from both.
@@ -276,6 +285,7 @@ const traceFilesAndTranspile = async function ({
       name,
       resolvedImports,
       tracedPaths: normalizedTracedPaths,
+      unresolvedImports,
     })
 
     return {

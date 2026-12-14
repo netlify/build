@@ -10,6 +10,7 @@ import {
   getTypeScriptPath,
   type Import,
   type LocalFile,
+  RELATIVE_SPECIFIER,
   type ResolvedImports,
 } from './local_files.js'
 
@@ -55,6 +56,42 @@ export const checkRelativeImports = async ({
     )
   }
 }
+
+/**
+ * Fails the build when a static import from one of the server's files can't be
+ * resolved, since Node.js would fail to load the file. The most likely cause is
+ * a path alias from `tsconfig.json`, which Node.js doesn't read.
+ */
+export const checkUnresolvedImports = ({
+  localFiles,
+  name,
+  resolvedImports,
+  unresolvedImports,
+}: {
+  localFiles: Map<string, LocalFile>
+  name: string
+  resolvedImports: ResolvedImports
+  unresolvedImports: Map<string, Set<string>>
+}) => {
+  for (const [path, specifiers] of unresolvedImports) {
+    const staticImports = localFiles.get(path)?.staticImports
+
+    for (const specifier of specifiers) {
+      // If we can't resolve `pkg/file.js`, NFT tries `pkg/file.ts` next. We only
+      // fail the build if that fails too.
+      const typeScriptSpecifier = getTypeScriptPath(specifier)
+      const isResolved = typeScriptSpecifier !== undefined && resolvedImports.get(path)?.has(typeScriptSpecifier)
+
+      if (staticImports?.has(specifier) && !RELATIVE_SPECIFIER.test(specifier) && !isResolved) {
+        throw new FunctionBundlingUserError(
+          `Cannot find package '${specifier}', imported from ${path}. If it's a path alias from tsconfig.json, Node.js won't read it. You can use subpath imports in package.json instead, which start with \`#\`.`,
+          getErrorInfo(name),
+        )
+      }
+    }
+  }
+}
+
 // Returns the text of a name in an import or export, which can be a string, like
 // `'a-b'` in `import { 'a-b' as c }`.
 const getName = (node: Identifier | StringLiteral) => (node.type === 'Identifier' ? node.name : node.value)

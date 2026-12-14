@@ -1418,6 +1418,18 @@ export default { fetch: (): Response => Response.json({ tone: Tone.warm }) }
     }
   })
 
+  test('Fails the build on a static import of a package it cannot find', async () => {
+    const tmpDir = await writeServer({
+      'package.json': '{"type":"module"}',
+      'netlify/server/index.js': "import { db } from '@/lib/db'\nexport default { db }\n",
+      'netlify/server/lib/db.js': 'export const db = {}\n',
+    })
+
+    await expect(zipUnbundled(tmpDir, 'index.js')).rejects.toThrow(
+      `Cannot find package '@/lib/db', imported from ${join(tmpDir, 'netlify', 'server', 'index.js')}. If it's a path alias from tsconfig.json`,
+    )
+  })
+
   test.skipIf(!canStripTypes)(
     'Fails the build when a TypeScript file would take the path of another file',
     async () => {
