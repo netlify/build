@@ -35,8 +35,9 @@ export interface ResolvedImport {
   // Whether the import is a `require` call.
   isRequire: boolean
 
-  // The file the import resolves to.
-  path: string
+  // The files the import resolves to. A relative import resolves to one file. A
+  // package import, like `#helper`, can resolve to several.
+  paths: string[]
 }
 
 // The files that each file imports, by their specifiers.
@@ -91,15 +92,16 @@ export const resolveWithTypeScript = async <T>(resolve: (specifier: string) => P
  * `module.stripTypeScriptTypes`.
  */
 const withoutStripWarning = <T>(fn: () => T): T => {
-  const emitWarning = process.emitWarning.bind(process)
+  // We keep the original function, not a bound copy, so we can put it back as it was.
+  // eslint-disable-next-line @typescript-eslint/unbound-method
+  const { emitWarning } = process
 
   process.emitWarning = ((warning: string | Error, ...args: unknown[]) => {
     if (String(warning).includes('stripTypeScriptTypes')) {
       return
     }
 
-    // @ts-expect-error `emitWarning` has several overloads.
-    emitWarning(warning, ...args)
+    Reflect.apply(emitWarning, process, [warning, ...args])
   }) as typeof process.emitWarning
 
   try {
@@ -134,9 +136,7 @@ const stripTypes = ({ name, path, source }: { name: string; path: string; source
 
 /**
  * Fails the build when a static import names a relative path that isn't a
- * file, since Node.js would fail to load it. Node.js doesn't add file
- * extensions or look for an index file, unlike NFT. The one exception we make
- * is the one TypeScript makes, where `./file.js` can point to `./file.ts`.
+ * file, since Node.js would fail to load it.
  */
 const checkRelativeImports = async ({ imports, name, path }: { imports: Import[]; name: string; path: string }) => {
   const parentURL = pathToFileURL(path)
@@ -148,7 +148,12 @@ const checkRelativeImports = async ({ imports, name, path }: { imports: Import[]
       continue
     }
 
+    // We look for the exact path. Node.js doesn't add a file extension or look
+    // for an index file, even though NFT does.
     const importedPath = fileURLToPath(new URL(specifier, parentURL))
+
+    // We make one exception, which TypeScript makes too. An import of
+    // `./file.js` can point to `./file.ts`.
     const typeScriptPath = getTypeScriptPath(importedPath)
 
     if ((await isFile(importedPath)) || (typeScriptPath !== undefined && (await isFile(typeScriptPath)))) {
@@ -163,8 +168,16 @@ const checkRelativeImports = async ({ imports, name, path }: { imports: Import[]
 }
 
 /**
- * Returns the source NFT should trace for an unbundled file and, for a local
- * file with types or relative imports, what we need to ship it.
+ * Reads a file for NFT when we ship the server without bundling it. We return
+ * two things.
+ *
+ * - `tracedSource` is the code NFT parses to find the file's imports. For a
+ *   TypeScript file, it's the code with the types stripped.
+ * - `local` is only set for the server's own files, outside `node_modules`,
+ *   that have types or relative imports. It holds the stripped code and the
+ *   imports, which we use later to rename the files and rewrite the imports.
+ *
+ * It also fails the build if a relative import points to a missing file.
  */
 export const readSource = async ({
   name,
@@ -242,11 +255,13 @@ const getRenamableFiles = ({
   for (const [parent, imports] of resolvedImports) {
     const rewritable = new Set(localFiles.get(parent)?.imports.map(({ n }) => n))
 
-    for (const [specifier, { isRequire, path }] of imports) {
-      if (tsExtensions.has(extname(path)) && localFiles.has(path)) {
-        const canRewrite = !isRequire && rewritable.has(specifier)
+    for (const [specifier, { isRequire, paths }] of imports) {
+      for (const path of paths) {
+        if (tsExtensions.has(extname(path)) && localFiles.has(path)) {
+          const canRewrite = !isRequire && rewritable.has(specifier)
 
-        renamable.set(path, canRewrite && (renamable.get(path) ?? true))
+          renamable.set(path, canRewrite && (renamable.get(path) ?? true))
+        }
       }
     }
   }
@@ -258,10 +273,13 @@ const isScriptExtension = (extension: string) =>
   JS_EXTENSIONS[extension] !== undefined || TS_EXTENSIONS[extension] !== undefined
 
 /**
- * Points each relative import of a TypeScript file at the name the file ships
- * under. For example, `import './file.ts'` becomes `import './file.js'` when
- * we rename the file, and `import './file.js'` becomes `import './file.ts'`
- * when we don't.
+ * Changes the extension in each relative import so it matches the name the
+ * imported file has in the archive. Most TypeScript files ship renamed, so
+ * `import './file.ts'` becomes `import './file.js'`.
+ *
+ * Some files keep their `.ts` name, like one that's also loaded with
+ * `require`. TypeScript lets an import of that file say `./file.js`, but
+ * Node.js won't find it, so that import becomes `import './file.ts'`.
  */
 const rewriteImports = ({
   aliases,
@@ -276,11 +294,13 @@ const rewriteImports = ({
   let position = 0
 
   for (const { d: dynamicStart, e: end, n: specifier, s: start } of file.imports) {
-    const importedPath = specifier === undefined ? undefined : imports.get(specifier)?.path
+    const paths = specifier === undefined ? undefined : imports.get(specifier)?.paths
 
-    if (specifier === undefined || importedPath === undefined) {
+    if (specifier === undefined || paths?.length !== 1) {
       continue
     }
+
+    const [importedPath] = paths
 
     const extension = extname(specifier)
     const shippedExtension = extname(aliases.get(importedPath) ?? importedPath)

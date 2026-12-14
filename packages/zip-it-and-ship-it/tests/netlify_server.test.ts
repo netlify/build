@@ -1245,6 +1245,30 @@ export default { fetch: (): Response => Response.json({ bridged, tone }) }
     expect(await runServer(extractDir)).toEqual({ body: { bridged: 'warm', tone: 'warm' }, strippedAtRuntime: true })
   })
 
+  test.skipIf(!canRunTypeScript)('Keeps the name of a TypeScript file that a package import points to', async () => {
+    const tmpDir = await writeServer({
+      'package.json': '{"type":"module","imports":{"#helper":"./netlify/server/helper.ts"}}',
+      'netlify/server/index.ts': `import { word } from './helper.ts'
+import { viaPackage } from './other.ts'
+
+export default { fetch: (): Response => Response.json({ viaPackage: viaPackage(), word }) }
+`,
+      'netlify/server/other.ts': "import { word } from '#helper'\n\nexport const viaPackage = (): string => word\n",
+      'netlify/server/helper.ts': "export const word: string = 'hello'\n",
+    })
+    const { path } = await zipUnbundled(tmpDir, 'index.ts')
+    const extractDir = await extractArchive(tmpDir, path)
+    const serverDir = join(extractDir, 'netlify', 'server')
+
+    expect((await readdir(serverDir)).sort()).toEqual(['helper.ts', 'index.js', 'other.js'])
+    expect(await readFile(join(serverDir, 'index.js'), 'utf-8')).toContain("from './helper.ts'")
+    expect(await readFile(join(serverDir, 'other.js'), 'utf-8')).toContain("from '#helper'")
+    expect(await runServer(extractDir)).toEqual({
+      body: { viaPackage: 'hello', word: 'hello' },
+      strippedAtRuntime: true,
+    })
+  })
+
   test.skipIf(!canStripTypes)(
     'Fails the build when a TypeScript file would take the path of another file',
     async () => {

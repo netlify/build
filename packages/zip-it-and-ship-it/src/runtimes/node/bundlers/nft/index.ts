@@ -258,12 +258,11 @@ const traceFilesAndTranspile = async function ({
 
       const resolved = await resolveWithTypeScript(resolveFrom, specifier)
 
-      if (typeof resolved === 'string') {
-        const imports = resolvedImports.get(parent) ?? new Map<string, ResolvedImport>()
-        const isRequire = cjsResolve || imports.get(specifier)?.isRequire === true
+      const imports = resolvedImports.get(parent) ?? new Map<string, ResolvedImport>()
+      const isRequire = cjsResolve || imports.get(specifier)?.isRequire === true
+      const paths = typeof resolved === 'string' ? [resolved] : resolved
 
-        resolvedImports.set(parent, imports.set(specifier, { isRequire, path: resolved }))
-      }
+      resolvedImports.set(parent, imports.set(specifier, { isRequire, paths }))
 
       return resolved
     },
