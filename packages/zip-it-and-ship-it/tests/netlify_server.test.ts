@@ -1,7 +1,7 @@
-import { mkdir, readdir, readFile, realpath, writeFile } from 'fs/promises'
+import { mkdir, readdir, readFile, realpath, symlink, writeFile } from 'fs/promises'
 import nodeModule from 'module'
 import { dirname, join } from 'path'
-import { execPath } from 'process'
+import { execPath, platform } from 'process'
 
 import { execa } from 'execa'
 import { dir as getTmpDir } from 'tmp-promise'
@@ -1268,6 +1268,30 @@ export default { fetch: (): Response => Response.json({ viaPackage: viaPackage()
       strippedAtRuntime: true,
     })
   })
+
+  test.skipIf(!canRunTypeScript || platform === 'win32')(
+    'Keeps the name of a TypeScript file that an import reaches through a symlink',
+    async () => {
+      const tmpDir = await writeServer({
+        'package.json': '{"type":"module"}',
+        'netlify/server/index.ts': `import { word } from './linked.ts'
+
+export default { fetch: (): Response => Response.json({ word }) }
+`,
+        'netlify/server/impl.ts': "export const word: string = 'hello'\n",
+      })
+
+      await symlink('impl.ts', join(tmpDir, 'netlify', 'server', 'linked.ts'))
+
+      const { path } = await zipUnbundled(tmpDir, 'index.ts')
+      const extractDir = await extractArchive(tmpDir, path)
+      const serverDir = join(extractDir, 'netlify', 'server')
+
+      expect((await readdir(serverDir)).sort()).toEqual(['impl.ts', 'index.js', 'linked.ts'])
+      expect(await readFile(join(serverDir, 'index.js'), 'utf-8')).toContain("from './linked.ts'")
+      expect(await runServer(extractDir)).toEqual({ body: { word: 'hello' }, strippedAtRuntime: true })
+    },
+  )
 
   test.skipIf(!canStripTypes)('Keeps escaped characters when it rewrites an import', async () => {
     const tmpDir = await writeServer({

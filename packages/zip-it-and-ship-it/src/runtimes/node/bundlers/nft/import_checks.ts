@@ -1,9 +1,7 @@
-import { fileURLToPath, pathToFileURL } from 'url'
-
 import { FunctionBundlingUserError } from '../../../../utils/error.js'
 import { isFile } from '../../../../utils/fs.js'
 
-import { getErrorInfo, getTypeScriptPath, type Import } from './local_files.js'
+import { getErrorInfo, getNamedPath, getTypeScriptPath, type Import } from './local_files.js'
 
 /**
  * Fails the build when a static import names a relative path that isn't a
@@ -18,8 +16,6 @@ export const checkRelativeImports = async ({
   name: string
   path: string
 }) => {
-  const parentURL = pathToFileURL(path)
-
   for (const { d: dynamicStart, n: specifier } of imports) {
     // A failed dynamic import is an error the code can handle, so we only check
     // static imports and exports.
@@ -29,7 +25,11 @@ export const checkRelativeImports = async ({
 
     // We look for the exact path. Node.js doesn't add a file extension or look
     // for an index file, even though NFT does.
-    const importedPath = fileURLToPath(new URL(specifier, parentURL))
+    const importedPath = getNamedPath(path, specifier)
+
+    if (importedPath === undefined) {
+      continue
+    }
 
     // We make one exception, which TypeScript makes too. An import of
     // `./file.js` can point to `./file.ts`.

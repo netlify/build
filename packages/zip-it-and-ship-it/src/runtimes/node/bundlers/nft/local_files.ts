@@ -1,4 +1,5 @@
 import { extname } from 'path'
+import { fileURLToPath, pathToFileURL } from 'url'
 
 import type { parse } from 'es-module-lexer'
 
@@ -58,3 +59,10 @@ export const getTypeScriptPath = (path: string) => {
 
   return extension === undefined ? undefined : replaceExtension(path, extension)
 }
+
+/**
+ * Returns the absolute path of a relative import, like `/server/lib.ts` for
+ * `./lib.ts` in `/server/index.ts`.
+ */
+export const getNamedPath = (parent: string, specifier: string) =>
+  RELATIVE_SPECIFIER.test(specifier) ? fileURLToPath(new URL(specifier, pathToFileURL(parent))) : undefined

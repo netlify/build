@@ -9,6 +9,7 @@ import { tsExtensions } from '../../utils/module_format.js'
 import { checkRelativeImports } from './import_checks.js'
 import {
   getErrorInfo,
+  getNamedPath,
   getTypeScriptPath,
   JS_EXTENSIONS,
   type LocalFile,
@@ -160,7 +161,7 @@ export const readSource = async ({
 /**
  * Returns whether we can rename each TypeScript file to a JavaScript file. We
  * can only if we can rewrite every import of the file, so a file that some code
- * loads with `require` or by a package name keeps its name.
+ * loads with `require`, by a package name or through a symlink keeps its name.
  */
 const getRenamableFiles = ({
   localFiles,
@@ -180,7 +181,9 @@ const getRenamableFiles = ({
     for (const [specifier, { isRequire, paths }] of imports) {
       for (const path of paths) {
         if (tsExtensions.has(extname(path)) && localFiles.has(path)) {
-          const canRewrite = !isRequire && rewritable.has(specifier)
+          const namedPath = getNamedPath(parent, specifier)
+          const namesFile = namedPath === path || getTypeScriptPath(namedPath ?? '') === path
+          const canRewrite = !isRequire && rewritable.has(specifier) && namesFile
 
           renamable.set(path, canRewrite && (renamable.get(path) ?? true))
         }
@@ -207,10 +210,12 @@ const rewriteImports = ({
   aliases,
   file,
   imports = new Map(),
+  path,
 }: {
   aliases: Map<string, string>
   file: LocalFile
   imports?: Map<string, ResolvedImport>
+  path: string
 }) => {
   let source = ''
   let position = 0
@@ -223,6 +228,13 @@ const rewriteImports = ({
     }
 
     const [importedPath] = paths
+    const namedPath = getNamedPath(path, specifier)
+
+    // We leave an import alone when it points to the file some other way, like
+    // through a symlink, because the name in the import doesn't change.
+    if (namedPath !== importedPath && getTypeScriptPath(namedPath ?? '') !== importedPath) {
+      continue
+    }
 
     const extension = extname(specifier)
     const shippedExtension = extname(aliases.get(importedPath) ?? importedPath)
@@ -301,7 +313,7 @@ export const getStrippedFiles = ({
       continue
     }
 
-    const source = rewriteImports({ aliases, file, imports: resolvedImports.get(path) })
+    const source = rewriteImports({ aliases, file, imports: resolvedImports.get(path), path })
 
     // A TypeScript file ships without its types even when it keeps its name.
     if (source !== file.source || tsExtensions.has(extname(path))) {
