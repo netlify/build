@@ -1,4 +1,3 @@
-import { stat } from 'fs/promises'
 import module from 'module'
 import { extname, sep } from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
@@ -6,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'url'
 import { init, parse } from 'es-module-lexer'
 
 import { FunctionBundlingUserError } from '../../../../utils/error.js'
+import { isFile } from '../../../../utils/fs.js'
 import { RUNTIME } from '../../../runtime.js'
 import { tsExtensions } from '../../utils/module_format.js'
 import { NODE_BUNDLER } from '../types.js'
@@ -48,8 +48,9 @@ const getErrorInfo = (name: string) => ({
   bundler: NODE_BUNDLER.NFT,
 })
 
-// We use string slicing rather than `path.format`, so that import specifiers
-// keep their forward slashes on Windows.
+// Replaces the extension of a path or import, so `./lib/file.ts` becomes
+// `./lib/file.js`. We cut the string ourselves because, on Windows,
+// `path.format` would turn the slashes into backslashes.
 const replaceExtension = (path: string, extension: string) => path.slice(0, -extname(path).length) + extension
 
 /**
@@ -128,14 +129,6 @@ const stripTypes = ({ name, path, source }: { name: string; path: string; source
     const userError = new Error(`Could not strip the types from ${path}. ${(error as Error).message.trim()}`)
 
     throw FunctionBundlingUserError.addCustomErrorInfo(userError, getErrorInfo(name))
-  }
-}
-
-const isFile = async (path: string) => {
-  try {
-    return (await stat(path)).isFile()
-  } catch {
-    return false
   }
 }
 
