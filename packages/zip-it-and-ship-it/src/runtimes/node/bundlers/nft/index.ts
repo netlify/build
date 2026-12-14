@@ -15,15 +15,9 @@ import type { GetSrcFilesFunction, BundleFunction } from '../types.js'
 
 import { processESM } from './es_modules.js'
 import { getSideFiles } from './side_files.js'
+import type { LocalFile, ResolvedImport, ResolvedImports } from './local_files.js'
 import { getModuleFormat, getTransformer, transform } from './transformer.js'
-import {
-  getStrippedFiles,
-  readSource,
-  resolveWithTypeScript,
-  type LocalFile,
-  type ResolvedImport,
-  type ResolvedImports,
-} from './type_stripping.js'
+import { getStrippedFiles, readSource, resolveWithTypeScript } from './type_stripping.js'
 
 const appearsToBeModuleName = (name: string) => !name.startsWith('.')
 

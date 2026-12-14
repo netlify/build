@@ -1,68 +1,23 @@
 import module from 'module'
 import { extname, sep } from 'path'
-import { fileURLToPath, pathToFileURL } from 'url'
 
 import { init, parse } from 'es-module-lexer'
 
 import { FunctionBundlingUserError } from '../../../../utils/error.js'
-import { isFile } from '../../../../utils/fs.js'
-import { RUNTIME } from '../../../runtime.js'
 import { tsExtensions } from '../../utils/module_format.js'
-import { NODE_BUNDLER } from '../types.js'
 
-type Import = ReturnType<typeof parse>[0][number]
-
-// The JavaScript extension each TypeScript extension becomes.
-const JS_EXTENSIONS: Partial<Record<string, string>> = { '.ts': '.js', '.mts': '.mjs', '.cts': '.cjs' }
-
-// The TypeScript extension that an import ending in each JavaScript extension
-// can point to, as TypeScript allows.
-const TS_EXTENSIONS: Partial<Record<string, string>> = { '.js': '.ts', '.mjs': '.mts', '.cjs': '.cts' }
-
-// Matches `.`, `..`, and specifiers starting with `./` or `../`.
-const RELATIVE_SPECIFIER = /^\.\.?(\/|$)/
-
-export interface LocalFile {
-  // The static imports and the dynamic imports of a fixed path that point to a
-  // relative path. These are the imports we can rewrite.
-  imports: Import[]
-
-  // The file's source, without its types if it's a TypeScript file.
-  source: string
-}
-
-export interface ResolvedImport {
-  // Whether the import is a `require` call.
-  isRequire: boolean
-
-  // The files the import resolves to. A relative import resolves to one file. A
-  // package import, like `#helper`, can resolve to several.
-  paths: string[]
-}
-
-// The files that each file imports, by their specifiers.
-export type ResolvedImports = Map<string, Map<string, ResolvedImport>>
-
-const getErrorInfo = (name: string) => ({
-  functionName: name,
-  runtime: RUNTIME.JAVASCRIPT,
-  bundler: NODE_BUNDLER.NFT,
-})
-
-// Replaces the extension of a path or import, so `./lib/file.ts` becomes
-// `./lib/file.js`. We cut the string ourselves because, on Windows,
-// `path.format` would turn the slashes into backslashes.
-const replaceExtension = (path: string, extension: string) => path.slice(0, -extname(path).length) + extension
-
-/**
- * Returns the TypeScript file that an import ending in a JavaScript extension
- * can point to, like `./file.ts` for `./file.js`.
- */
-const getTypeScriptPath = (path: string) => {
-  const extension = TS_EXTENSIONS[extname(path)]
-
-  return extension === undefined ? undefined : replaceExtension(path, extension)
-}
+import { checkRelativeImports } from './import_checks.js'
+import {
+  getErrorInfo,
+  getTypeScriptPath,
+  JS_EXTENSIONS,
+  type LocalFile,
+  RELATIVE_SPECIFIER,
+  replaceExtension,
+  type ResolvedImport,
+  type ResolvedImports,
+  TS_EXTENSIONS,
+} from './local_files.js'
 
 /**
  * Resolves an import with `resolve`. When a relative import ends in a
@@ -131,39 +86,6 @@ const stripTypes = ({ name, path, source }: { name: string; path: string; source
     const userError = new Error(`Could not strip the types from ${path}. ${(error as Error).message.trim()}`)
 
     throw FunctionBundlingUserError.addCustomErrorInfo(userError, getErrorInfo(name))
-  }
-}
-
-/**
- * Fails the build when a static import names a relative path that isn't a
- * file, since Node.js would fail to load it.
- */
-const checkRelativeImports = async ({ imports, name, path }: { imports: Import[]; name: string; path: string }) => {
-  const parentURL = pathToFileURL(path)
-
-  for (const { d: dynamicStart, n: specifier } of imports) {
-    // A failed dynamic import is an error the code can handle, so we only check
-    // static imports and exports.
-    if (dynamicStart !== -1 || specifier === undefined) {
-      continue
-    }
-
-    // We look for the exact path. Node.js doesn't add a file extension or look
-    // for an index file, even though NFT does.
-    const importedPath = fileURLToPath(new URL(specifier, parentURL))
-
-    // We make one exception, which TypeScript makes too. An import of
-    // `./file.js` can point to `./file.ts`.
-    const typeScriptPath = getTypeScriptPath(importedPath)
-
-    if ((await isFile(importedPath)) || (typeScriptPath !== undefined && (await isFile(typeScriptPath)))) {
-      continue
-    }
-
-    throw new FunctionBundlingUserError(
-      `Cannot find '${specifier}', imported from ${path}. Relative imports need the full path of the file, including its extension.`,
-      getErrorInfo(name),
-    )
   }
 }
 
