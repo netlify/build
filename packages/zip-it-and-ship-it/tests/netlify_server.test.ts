@@ -1430,6 +1430,28 @@ export default { fetch: (): Response => Response.json({ tone: Tone.warm }) }
     )
   })
 
+  test('Ships the AWS SDK with the server, with or without bundling', async () => {
+    for (const isUnbundled of [false, true]) {
+      const tmpDir = await writeServer({
+        'package.json': '{"type":"module"}',
+        'netlify/server/index.js':
+          "import { client } from '@aws-sdk/client-s3'\n\nexport default { fetch: () => Response.json({ client }) }\n",
+        'node_modules/@aws-sdk/client-s3/package.json':
+          '{"name":"@aws-sdk/client-s3","type":"module","exports":"./index.js"}',
+        'node_modules/@aws-sdk/client-s3/index.js': "export const client = 's3'\n",
+      })
+      const { path } = await zipServer(join(tmpDir, 'netlify', 'server', 'index.js'), join(tmpDir, 'out'), {
+        basePath: tmpDir,
+        featureFlags: { zisi_server_unbundled: isUnbundled },
+      })
+      const extractDir = await extractArchive(tmpDir, path)
+
+      expect(await readFile(join(extractDir, 'node_modules', '@aws-sdk', 'client-s3', 'index.js'), 'utf-8')).toBe(
+        "export const client = 's3'\n",
+      )
+    }
+  })
+
   test.skipIf(!canStripTypes)(
     'Fails the build when a TypeScript file would take the path of another file',
     async () => {

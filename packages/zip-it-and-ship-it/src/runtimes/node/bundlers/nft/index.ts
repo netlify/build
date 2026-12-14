@@ -72,6 +72,7 @@ const bundle: BundleFunction = async ({
     config,
     featureFlags,
     includedPaths,
+    isServer: isServer === true,
     mainFile,
     pluginsModulesPath,
     name,
@@ -128,6 +129,7 @@ const traceFilesAndTranspile = async function ({
   config,
   featureFlags,
   includedPaths,
+  isServer,
   mainFile,
   pluginsModulesPath,
   name,
@@ -140,6 +142,7 @@ const traceFilesAndTranspile = async function ({
   config: FunctionConfig
   featureFlags: FeatureFlags
   includedPaths: string[]
+  isServer: boolean
   mainFile: string
   pluginsModulesPath?: string
   name: string
@@ -169,7 +172,8 @@ const traceFilesAndTranspile = async function ({
     fileIOConcurrency: 2048,
     base: basePath,
     cache: cache.nftCache,
-    ignore: getIgnoreFunction(config),
+    // The ignore function is legacy behavior for functions. Servers don't use it.
+    ignore: isServer ? undefined : getIgnoreFunction(config),
     readFile: async (path: string) => {
       try {
         if (preserveFilePaths) {
