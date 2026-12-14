@@ -236,7 +236,15 @@ const rewriteImports = ({
     const specifierStart = isDynamic ? start + 1 : start
     const specifierEnd = isDynamic ? end - 1 : end
 
-    source += file.source.slice(position, specifierStart) + replaceExtension(specifier, shippedExtension)
+    // We edit the specifier as it's written in the file, so escaped characters stay escaped.
+    const writtenSpecifier = file.source.slice(specifierStart, specifierEnd)
+
+    if (!writtenSpecifier.endsWith(extension)) {
+      continue
+    }
+
+    source +=
+      file.source.slice(position, specifierStart) + writtenSpecifier.slice(0, -extension.length) + shippedExtension
     position = specifierEnd
   }
 

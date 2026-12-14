@@ -1269,6 +1269,22 @@ export default { fetch: (): Response => Response.json({ viaPackage: viaPackage()
     })
   })
 
+  test.skipIf(!canStripTypes)('Keeps escaped characters when it rewrites an import', async () => {
+    const tmpDir = await writeServer({
+      'package.json': '{"type":"module"}',
+      'netlify/server/index.ts': `import { word } from './it\\'s.ts'
+
+export default { fetch: (): Response => Response.json({ word }) }
+`,
+      "netlify/server/it's.ts": "export const word: string = 'hello'\n",
+    })
+    const { path } = await zipUnbundled(tmpDir, 'index.ts')
+    const extractDir = await extractArchive(tmpDir, path)
+
+    expect(await readFile(join(extractDir, 'netlify', 'server', 'index.js'), 'utf-8')).toContain("from './it\\'s.js'")
+    expect(await runServer(extractDir)).toEqual({ body: { word: 'hello' }, strippedAtRuntime: false })
+  })
+
   test.skipIf(!canStripTypes)(
     'Fails the build when a TypeScript file would take the path of another file',
     async () => {
