@@ -1,221 +1,367 @@
-import { dirname, extname, resolve, sep } from 'path'
+import { stat } from 'fs/promises'
+import module from 'module'
+import { extname, sep } from 'path'
+import { fileURLToPath, pathToFileURL } from 'url'
 
 import { init, parse } from 'es-module-lexer'
-import { build } from 'esbuild'
 
 import { FunctionBundlingUserError } from '../../../../utils/error.js'
 import { RUNTIME } from '../../../runtime.js'
 import { tsExtensions } from '../../utils/module_format.js'
-import { getBundlerTarget } from '../esbuild/bundler_target.js'
 import { NODE_BUNDLER } from '../types.js'
 
-// Maps each TypeScript extension to the resulting JavaScript extension.
+type Import = ReturnType<typeof parse>[0][number]
+
+// The JavaScript extension each TypeScript extension becomes.
 const JS_EXTENSIONS: Partial<Record<string, string>> = { '.ts': '.js', '.mts': '.mjs', '.cts': '.cjs' }
 
-// Matches a string that ends in `.js`, `.ts`, `.mts` or `.cts`, like `'./file.ts'`.
-const LOCAL_SPECIFIER = /\.(js|[cm]?ts)['"]/
+// The TypeScript extension that an import ending in each JavaScript extension
+// can point to, as TypeScript allows.
+const TS_EXTENSIONS: Partial<Record<string, string>> = { '.js': '.ts', '.mjs': '.mts', '.cjs': '.cts' }
 
-/**
- * Returns the JavaScript path for a TypeScript file.
- */
-const getStrippedPath = (path: string) => {
-  const extension = extname(path)
-  const jsExtension = JS_EXTENSIONS[extension]
+// Matches `.`, `..`, and specifiers starting with `./` or `../`.
+const RELATIVE_SPECIFIER = /^\.\.?(\/|$)/
 
-  if (jsExtension === undefined) {
-    return path
-  }
+export interface LocalFile {
+  // The static imports and the dynamic imports of a fixed path that point to a
+  // relative path. These are the imports we can rewrite.
+  imports: Import[]
 
-  // Import specifiers must keep their forward slashes, so we can't use
-  // `path.format` on Windows.
-  return path.slice(0, -extension.length) + jsExtension
-}
-
-/**
- * Removes the types from a TypeScript file and compiles the syntax that the
- * target Node.js version doesn't support, using the project's `tsconfig.json`.
- */
-const stripTypes = async ({ name, nodeVersion, path }: { name: string; nodeVersion?: string; path: string }) => {
-  try {
-    const { outputFiles } = await build({
-      bundle: false,
-      entryPoints: [path],
-      logLevel: 'silent',
-      platform: 'node',
-      target: [getBundlerTarget(nodeVersion)],
-      write: false,
-    })
-
-    return outputFiles[0].text
-  } catch (error) {
-    throw FunctionBundlingUserError.addCustomErrorInfo(error as Error, {
-      functionName: name,
-      runtime: RUNTIME.JAVASCRIPT,
-      bundler: NODE_BUNDLER.NFT,
-    })
-  }
-}
-
-export interface StrippedSource {
-  // Files this file imports by a relative path that ends in `.js`.
-  importedJavaScript: string[]
-
-  // TypeScript files this file imports by a relative path.
-  importedTypeScript: string[]
-
-  // What we put in the archive for this file.
+  // The file's source, without its types if it's a TypeScript file.
   source: string
 }
 
+export interface ResolvedImport {
+  // Whether the import is a `require` call.
+  isRequire: boolean
+
+  // The file the import resolves to.
+  path: string
+}
+
+// The files that each file imports, by their specifiers.
+export type ResolvedImports = Map<string, Map<string, ResolvedImport>>
+
+const getErrorInfo = (name: string) => ({
+  functionName: name,
+  runtime: RUNTIME.JAVASCRIPT,
+  bundler: NODE_BUNDLER.NFT,
+})
+
+// We use string slicing rather than `path.format`, so that import specifiers
+// keep their forward slashes on Windows.
+const replaceExtension = (path: string, extension: string) => path.slice(0, -extname(path).length) + extension
+
 /**
- * Points relative imports of TypeScript files at the JavaScript files they
- * become. Returns the new source and the files it imports.
- *
- * For example, `import { greet } from './greeting.ts'` becomes
- * `import { greet } from './greeting.js'`.
+ * Returns the TypeScript file that an import ending in a JavaScript extension
+ * can point to, like `./file.ts` for `./file.js`.
  */
-const renameTypeScriptImports = async (path: string, source: string): Promise<StrippedSource> => {
-  const importedJavaScript: string[] = []
-  const importedTypeScript: string[] = []
+const getTypeScriptPath = (path: string) => {
+  const extension = TS_EXTENSIONS[extname(path)]
 
-  // Skip parsing files that don't mention a JavaScript or TypeScript file.
-  if (!LOCAL_SPECIFIER.test(source)) {
-    return { importedJavaScript, importedTypeScript, source }
-  }
-
-  await init
-
-  const [imports] = parse(source)
-  let renamedSource = ''
-  let position = 0
-
-  for (const { d: dynamicStart, e: end, n: specifier, s: start } of imports) {
-    // Skip package imports, and dynamic imports with a computed path.
-    if (!specifier?.startsWith('.')) {
-      continue
-    }
-
-    const importedPath = resolve(dirname(path), specifier)
-
-    if (extname(specifier) === '.js') {
-      importedJavaScript.push(importedPath)
-
-      continue
-    }
-
-    const renamed = getStrippedPath(specifier)
-
-    if (renamed === specifier) {
-      continue
-    }
-
-    // The range of a dynamic import includes the quotes around the specifier,
-    // so we leave them out.
-    const isDynamic = dynamicStart > -1
-    const specifierStart = isDynamic ? start + 1 : start
-    const specifierEnd = isDynamic ? end - 1 : end
-
-    renamedSource += source.slice(position, specifierStart) + renamed
-    position = specifierEnd
-    importedTypeScript.push(importedPath)
-  }
-
-  return { importedJavaScript, importedTypeScript, source: renamedSource + source.slice(position) }
+  return extension === undefined ? undefined : replaceExtension(path, extension)
 }
 
 /**
- * Returns the source NFT should trace for an unbundled file and, if it's
- * different from the file, the source the archive should get.
+ * Resolves an import with `resolve`. When a relative import ends in a
+ * JavaScript extension and no such file exists, we resolve it to the
+ * TypeScript file of the same name, like `./file.ts` for `./file.js`.
+ */
+export const resolveWithTypeScript = async <T>(resolve: (specifier: string) => Promise<T>, specifier: string) => {
+  try {
+    return await resolve(specifier)
+  } catch (error) {
+    const typeScriptSpecifier = RELATIVE_SPECIFIER.test(specifier) ? getTypeScriptPath(specifier) : undefined
+
+    if (typeScriptSpecifier === undefined) {
+      throw error
+    }
+
+    try {
+      return await resolve(typeScriptSpecifier)
+    } catch {
+      throw error
+    }
+  }
+}
+
+/**
+ * Calls `fn` without the warning Node.js prints the first time a process uses
+ * `module.stripTypeScriptTypes`.
+ */
+const withoutStripWarning = <T>(fn: () => T): T => {
+  const emitWarning = process.emitWarning.bind(process)
+
+  process.emitWarning = ((warning: string | Error, ...args: unknown[]) => {
+    if (String(warning).includes('stripTypeScriptTypes')) {
+      return
+    }
+
+    // @ts-expect-error `emitWarning` has several overloads.
+    emitWarning(warning, ...args)
+  }) as typeof process.emitWarning
+
+  try {
+    return fn()
+  } finally {
+    process.emitWarning = emitWarning
+  }
+}
+
+/**
+ * Replaces the types in a TypeScript file with whitespace, using the same
+ * stripper Node.js runs. Syntax that Node.js can't strip, like `enum`, fails the
+ * build.
+ */
+const stripTypes = ({ name, path, source }: { name: string; path: string; source: string }) => {
+  // Available from Node.js 22.13.0.
+  // eslint-disable-next-line n/no-unsupported-features/node-builtins
+  const { stripTypeScriptTypes } = module as Partial<typeof module>
+
+  if (stripTypeScriptTypes === undefined) {
+    throw new Error(`Stripping the types from ${path} needs Node.js 22.13.0 or later.`)
+  }
+
+  try {
+    return withoutStripWarning(() => stripTypeScriptTypes(source, { mode: 'strip' }))
+  } catch (error) {
+    const userError = new Error(`Could not strip the types from ${path}. ${(error as Error).message.trim()}`)
+
+    throw FunctionBundlingUserError.addCustomErrorInfo(userError, getErrorInfo(name))
+  }
+}
+
+const isFile = async (path: string) => {
+  try {
+    return (await stat(path)).isFile()
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Fails the build when a static import names a relative path that isn't a
+ * file, since Node.js would fail to load it. Node.js doesn't add file
+ * extensions or look for an index file, unlike NFT. The one exception we make
+ * is the one TypeScript makes, where `./file.js` can point to `./file.ts`.
+ */
+const checkRelativeImports = async ({ imports, name, path }: { imports: Import[]; name: string; path: string }) => {
+  const parentURL = pathToFileURL(path)
+
+  for (const { d: dynamicStart, n: specifier } of imports) {
+    // A failed dynamic import is an error the code can handle, so we only check
+    // static imports and exports.
+    if (dynamicStart !== -1 || specifier === undefined) {
+      continue
+    }
+
+    const importedPath = fileURLToPath(new URL(specifier, parentURL))
+    const typeScriptPath = getTypeScriptPath(importedPath)
+
+    if ((await isFile(importedPath)) || (typeScriptPath !== undefined && (await isFile(typeScriptPath)))) {
+      continue
+    }
+
+    throw new FunctionBundlingUserError(
+      `Cannot find '${specifier}', imported from ${path}. Relative imports need the full path of the file, including its extension.`,
+      getErrorInfo(name),
+    )
+  }
+}
+
+/**
+ * Returns the source NFT should trace for an unbundled file and, for a local
+ * file with types or relative imports, what we need to ship it.
  */
 export const readSource = async ({
   name,
-  nodeVersion,
   path,
   source,
 }: {
   name: string
-  nodeVersion?: string
   path: string
   source: string
-}): Promise<{ rewrite?: StrippedSource; tracedSource: string }> => {
-  const isTypeScript = tsExtensions.has(extname(path))
+}): Promise<{ local?: LocalFile; tracedSource: string }> => {
+  const extension = extname(path)
+  const isTypeScript = tsExtensions.has(extension)
 
-  // NFT can only parse JavaScript.
-  const tracedSource = isTypeScript ? await stripTypes({ name, nodeVersion, path }) : source
-
-  // Node.js doesn't load TypeScript from `node_modules`, so we ship those files
-  // as they are.
+  // Node.js doesn't strip the types from files in `node_modules`, so those ship
+  // as they are. NFT can only parse JavaScript, so we give it the stripped
+  // source when there is one.
   if (path.split(sep).includes('node_modules')) {
+    if (!isTypeScript) {
+      return { tracedSource: source }
+    }
+
+    try {
+      return { tracedSource: stripTypes({ name, path, source }) }
+    } catch {
+      return { tracedSource: source }
+    }
+  }
+
+  if (!isTypeScript && (TS_EXTENSIONS[extension] === undefined || !/\b(import|export)\b/.test(source))) {
+    return { tracedSource: source }
+  }
+
+  const tracedSource = isTypeScript ? stripTypes({ name, path, source }) : source
+
+  await init
+
+  let parsed: ReturnType<typeof parse>
+
+  try {
+    parsed = parse(tracedSource)
+  } catch {
+    // The file ships as it is, so Node.js reports the syntax error when it
+    // loads it.
     return { tracedSource }
   }
 
-  // NFT still gets the original import paths, since those are the files on disk.
-  const rewrite = await renameTypeScriptImports(path, tracedSource)
+  const imports = parsed[0].filter(({ n: specifier }) => specifier !== undefined && RELATIVE_SPECIFIER.test(specifier))
 
-  // A JavaScript file that doesn't import any local files ships unchanged.
-  if (!isTypeScript && rewrite.importedJavaScript.length === 0 && rewrite.importedTypeScript.length === 0) {
+  await checkRelativeImports({ imports, name, path })
+
+  if (!isTypeScript && imports.length === 0) {
     return { tracedSource }
   }
 
-  return { rewrite, tracedSource }
+  return { local: { imports, source: tracedSource }, tracedSource }
 }
 
 /**
- * Returns the aliases and rewrites that turn TypeScript files into JavaScript
- * files in the archive.
+ * Returns whether we can rename each TypeScript file to a JavaScript file. We
+ * can only if we can rewrite every import of the file, so a file that some code
+ * loads with `require` or by a package name keeps its name.
  */
-export const getStrippedFiles = ({
-  includedPaths,
+const getRenamableFiles = ({
+  localFiles,
   mainFile,
-  name,
-  possibleRewrites,
-  tracedPaths,
+  resolvedImports,
 }: {
-  includedPaths: string[]
+  localFiles: Map<string, LocalFile>
   mainFile: string
-  name: string
-  possibleRewrites: Map<string, StrippedSource>
-  tracedPaths: string[]
+  resolvedImports: ResolvedImports
 }) => {
-  const aliases = new Map<string, string>()
-  const rewrites = new Map<string, string>()
-  const archived = new Set([...tracedPaths, ...includedPaths])
-  const imported = new Set<string>()
+  // Our entry point imports the main file, and we write that import ourselves.
+  const renamable = new Map<string, boolean>([[mainFile, true]])
 
-  for (const { importedJavaScript, importedTypeScript } of possibleRewrites.values()) {
-    importedTypeScript.forEach((path) => imported.add(path))
+  for (const [parent, imports] of resolvedImports) {
+    const rewritable = new Set(localFiles.get(parent)?.imports.map(({ n }) => n))
 
-    // NFT traces `./file.js` to `./file.ts` when only the TypeScript file exists.
-    for (const path of importedJavaScript) {
-      if (!archived.has(path)) {
-        imported.add(`${path.slice(0, -'.js'.length)}.ts`)
+    for (const [specifier, { isRequire, path }] of imports) {
+      if (tsExtensions.has(extname(path)) && localFiles.has(path)) {
+        const canRewrite = !isRequire && rewritable.has(specifier)
+
+        renamable.set(path, canRewrite && (renamable.get(path) ?? true))
       }
     }
   }
 
-  for (const [path, { importedTypeScript, source }] of possibleRewrites) {
-    const isTypeScript = tsExtensions.has(extname(path))
+  return renamable
+}
 
-    // We only rename TypeScript files that other files import by a relative
-    // path. A file that's only reached through a package's entry point keeps
-    // its name, since its `package.json` points to it.
-    const shouldRename = isTypeScript && (path === mainFile || imported.has(path))
+const isScriptExtension = (extension: string) =>
+  JS_EXTENSIONS[extension] !== undefined || TS_EXTENSIONS[extension] !== undefined
 
-    if (shouldRename) {
-      const strippedPath = getStrippedPath(path)
+/**
+ * Points each relative import of a TypeScript file at the name the file ships
+ * under. For example, `import './file.ts'` becomes `import './file.js'` when
+ * we rename the file, and `import './file.js'` becomes `import './file.ts'`
+ * when we don't.
+ */
+const rewriteImports = ({
+  aliases,
+  file,
+  imports = new Map(),
+}: {
+  aliases: Map<string, string>
+  file: LocalFile
+  imports?: Map<string, ResolvedImport>
+}) => {
+  let source = ''
+  let position = 0
 
-      if (archived.has(strippedPath)) {
-        throw new FunctionBundlingUserError(
-          `Cannot strip the types from ${path}, because ${strippedPath} is also included.`,
-          { functionName: name, runtime: RUNTIME.JAVASCRIPT, bundler: NODE_BUNDLER.NFT },
-        )
-      }
+  for (const { d: dynamicStart, e: end, n: specifier, s: start } of file.imports) {
+    const importedPath = specifier === undefined ? undefined : imports.get(specifier)?.path
 
-      aliases.set(path, strippedPath)
+    if (specifier === undefined || importedPath === undefined) {
+      continue
     }
 
-    // A TypeScript file that keeps its name still ships without its types.
-    if (isTypeScript || importedTypeScript.length !== 0) {
+    const extension = extname(specifier)
+    const shippedExtension = extname(aliases.get(importedPath) ?? importedPath)
+
+    if (extension === shippedExtension || !isScriptExtension(extension) || !isScriptExtension(shippedExtension)) {
+      continue
+    }
+
+    // The range of a dynamic import includes the quotes around the specifier.
+    const isDynamic = dynamicStart > -1
+    const specifierStart = isDynamic ? start + 1 : start
+    const specifierEnd = isDynamic ? end - 1 : end
+
+    source += file.source.slice(position, specifierStart) + replaceExtension(specifier, shippedExtension)
+    position = specifierEnd
+  }
+
+  return source + file.source.slice(position)
+}
+
+/**
+ * Returns the aliases that turn TypeScript files into JavaScript files in the
+ * archive, and the sources that replace the files we strip or rewrite.
+ */
+export const getStrippedFiles = ({
+  includedPaths,
+  localFiles,
+  mainFile,
+  name,
+  resolvedImports,
+  tracedPaths,
+}: {
+  includedPaths: string[]
+  localFiles: Map<string, LocalFile>
+  mainFile: string
+  name: string
+  resolvedImports: ResolvedImports
+  tracedPaths: string[]
+}) => {
+  const archived = new Set([...tracedPaths, ...includedPaths])
+  const renamable = getRenamableFiles({ localFiles, mainFile, resolvedImports })
+  const aliases = new Map<string, string>()
+  const rewrites = new Map<string, string>()
+
+  for (const path of tracedPaths) {
+    const jsExtension = JS_EXTENSIONS[extname(path)]
+
+    if (jsExtension === undefined || !localFiles.has(path) || renamable.get(path) !== true) {
+      continue
+    }
+
+    const jsPath = replaceExtension(path, jsExtension)
+
+    if (archived.has(jsPath)) {
+      throw new FunctionBundlingUserError(
+        `Cannot strip the types from ${path}, because ${jsPath} is also included.`,
+        getErrorInfo(name),
+      )
+    }
+
+    aliases.set(path, jsPath)
+  }
+
+  for (const path of tracedPaths) {
+    const file = localFiles.get(path)
+
+    if (file === undefined) {
+      continue
+    }
+
+    const source = rewriteImports({ aliases, file, imports: resolvedImports.get(path) })
+
+    // A TypeScript file ships without its types even when it keeps its name.
+    if (source !== file.source || tsExtensions.has(extname(path))) {
       rewrites.set(path, source)
     }
   }

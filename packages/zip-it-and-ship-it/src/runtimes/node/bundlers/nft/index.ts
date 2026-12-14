@@ -9,14 +9,21 @@ import { cachedReadFile, getPathWithExtension } from '../../../../utils/fs.js'
 import { minimatch } from '../../../../utils/matching.js'
 import { getBasePath } from '../../utils/base_path.js'
 import { filterExcludedPaths, getPathsOfIncludedFiles } from '../../utils/included_files.js'
-import { MODULE_FILE_EXTENSION, tsExtensions } from '../../utils/module_format.js'
+import { MODULE_FILE_EXTENSION, type ModuleFormat, tsExtensions } from '../../utils/module_format.js'
 import { getNodeSupportMatrix } from '../../utils/node_version.js'
 import type { GetSrcFilesFunction, BundleFunction } from '../types.js'
 
 import { processESM } from './es_modules.js'
 import { getSideFiles } from './side_files.js'
 import { getModuleFormat, getTransformer, transform } from './transformer.js'
-import { getStrippedFiles, readSource, type StrippedSource } from './type_stripping.js'
+import {
+  getStrippedFiles,
+  readSource,
+  resolveWithTypeScript,
+  type LocalFile,
+  type ResolvedImport,
+  type ResolvedImports,
+} from './type_stripping.js'
 
 const appearsToBeModuleName = (name: string) => !name.startsWith('.')
 
@@ -145,11 +152,19 @@ const traceFilesAndTranspile = async function ({
   repositoryRoot?: string
   runtimeAPIVersion: number
   preserveFilePaths: boolean
-}) {
+}): Promise<{
+  aliases?: Map<string, string>
+  bundledPaths?: string[]
+  mainFile: string
+  moduleFormat: ModuleFormat
+  rewrites?: Map<string, string>
+  tracedPaths: string[]
+}> {
   const isTSFunction = tsExtensions.has(extname(mainFile))
   const transformer =
     runtimeAPIVersion === 2 || isTSFunction ? await getTransformer(runtimeAPIVersion, mainFile, repositoryRoot) : null
-  const possibleRewrites = new Map<string, StrippedSource>()
+  const localFiles = new Map<string, LocalFile>()
+  const resolvedImports: ResolvedImports = new Map()
   const {
     fileList: dependencyPaths,
     esmFileList,
@@ -163,15 +178,14 @@ const traceFilesAndTranspile = async function ({
     readFile: async (path: string) => {
       try {
         if (preserveFilePaths) {
-          const { rewrite, tracedSource } = await readSource({
+          const { local, tracedSource } = await readSource({
             name,
-            nodeVersion: config.nodeVersion,
             path,
             source: await cachedReadFile(cache.fileCache, path),
           })
 
-          if (rewrite !== undefined) {
-            possibleRewrites.set(path, rewrite)
+          if (local !== undefined) {
+            localFiles.set(path, local)
           }
 
           return tracedSource
@@ -220,21 +234,38 @@ const traceFilesAndTranspile = async function ({
         throw error
       }
     },
-    resolve: async (specifier, parent, ...args) => {
-      try {
-        return await resolveDependency(specifier, parent, ...args)
-      } catch (error) {
-        // If we get a `MODULE_NOT_FOUND` error for what appears to be a module
-        // name, we try to resolve it a second time using `pluginsModulesPath`
-        // as the base directory.
-        if (error.code === 'MODULE_NOT_FOUND' && pluginsModulesPath && appearsToBeModuleName(specifier)) {
-          const newParent = join(pluginsModulesPath, basename(parent))
+    resolve: async (specifier, parent, job, cjsResolve) => {
+      const resolveFrom = async (resolvedSpecifier: string) => {
+        try {
+          return await resolveDependency(resolvedSpecifier, parent, job, cjsResolve)
+        } catch (error) {
+          // If we get a `MODULE_NOT_FOUND` error for what appears to be a module
+          // name, we try to resolve it a second time using `pluginsModulesPath`
+          // as the base directory.
+          if (error.code === 'MODULE_NOT_FOUND' && pluginsModulesPath && appearsToBeModuleName(resolvedSpecifier)) {
+            const newParent = join(pluginsModulesPath, basename(parent))
 
-          return await resolveDependency(specifier, newParent, ...args)
+            return await resolveDependency(resolvedSpecifier, newParent, job, cjsResolve)
+          }
+
+          throw error
         }
-
-        throw error
       }
+
+      if (!preserveFilePaths) {
+        return resolveFrom(specifier)
+      }
+
+      const resolved = await resolveWithTypeScript(resolveFrom, specifier)
+
+      if (typeof resolved === 'string') {
+        const imports = resolvedImports.get(parent) ?? new Map<string, ResolvedImport>()
+        const isRequire = cjsResolve || imports.get(specifier)?.isRequire === true
+
+        resolvedImports.set(parent, imports.set(specifier, { isRequire, path: resolved }))
+      }
+
+      return resolved
     },
   })
   const normalizedTracedPaths = [...dependencyPaths].map((path) => (basePath ? resolve(basePath, path) : resolve(path)))
@@ -242,9 +273,10 @@ const traceFilesAndTranspile = async function ({
   if (preserveFilePaths) {
     const stripped = getStrippedFiles({
       includedPaths,
+      localFiles,
       mainFile,
       name,
-      possibleRewrites,
+      resolvedImports,
       tracedPaths: normalizedTracedPaths,
     })
 
