@@ -168,3 +168,8 @@ test('server.scale is kept as is, including a min of 0', async () => {
   const output = await new Fixture(import.meta.url, './fixtures/server_scale').runWithConfig()
   expect(normalizeOutput(output)).toMatchSnapshot()
 })
+
+test('server.stickySessions is kept as is', async () => {
+  const output = await new Fixture(import.meta.url, './fixtures/server_sticky_sessions').runWithConfig()
+  expect(normalizeOutput(output)).toMatchSnapshot()
+})

@@ -383,6 +383,26 @@ test('server: unknown property', async () => {
   expect(normalizeOutput(output)).toMatchSnapshot()
 })
 
+test('server.generator: not allowed in netlify.toml', async () => {
+  const output = await new Fixture(import.meta.url, './fixtures/server_reserved_generator').runWithConfig()
+  expect(normalizeOutput(output)).toMatchSnapshot()
+})
+
+test('functions.any.generator: not allowed in netlify.toml', async () => {
+  const output = await new Fixture(import.meta.url, './fixtures/functions_reserved_generator').runWithConfig()
+  expect(normalizeOutput(output)).toMatchSnapshot()
+})
+
+test('functions.generator: not allowed in netlify.toml', async () => {
+  const output = await new Fixture(import.meta.url, './fixtures/functions_reserved_generator_all').runWithConfig()
+  expect(normalizeOutput(output)).toMatchSnapshot()
+})
+
+test('functions.generator: allowed as the name of a function', async () => {
+  const output = await new Fixture(import.meta.url, './fixtures/functions_named_generator').runWithConfig()
+  expect(normalizeOutput(output)).toMatchSnapshot()
+})
+
 test('server.path: paths starting with a slash', async () => {
   const output = await new Fixture(import.meta.url, './fixtures/server_invalid_path').runWithConfig()
   expect(normalizeOutput(output)).toMatchSnapshot()
@@ -440,5 +460,10 @@ test('server.scale.max: not a string', async () => {
 
 test('server.scale: min less than or equal to max', async () => {
   const output = await new Fixture(import.meta.url, './fixtures/server_scale_min_above_max').runWithConfig()
+  expect(normalizeOutput(output)).toMatchSnapshot()
+})
+
+test('server.stickySessions: boolean', async () => {
+  const output = await new Fixture(import.meta.url, './fixtures/server_sticky_sessions_not_boolean').runWithConfig()
   expect(normalizeOutput(output)).toMatchSnapshot()
 })

@@ -79,11 +79,13 @@ export type ServerScale = {
  */
 export interface NetlifyServerConfig {
   excludedPath?: string | string[]
+  generator?: string
   includedFiles?: string[]
   path?: string | string[]
   region?: string
   scale?: ServerScale
   size?: string
+  stickySessions?: boolean
 }
 
 const parseNetlifyServerConfig = (config: NetlifyServerConfig = {}): ServerConfig => {
@@ -125,10 +127,12 @@ const mergeServerScale = (inSource: ServerScale = {}, fromNetlifyConfig: ServerS
 
 const mergeServerConfig = (inSource: ServerConfig, fromNetlifyConfig: ServerConfig): ServerConfig => ({
   excludedPath: inSource.excludedPath ?? fromNetlifyConfig.excludedPath,
+  generator: inSource.generator ?? fromNetlifyConfig.generator,
   path: inSource.path ?? fromNetlifyConfig.path,
   region: inSource.region ?? fromNetlifyConfig.region,
   scale: mergeServerScale(inSource.scale, fromNetlifyConfig.scale),
   size: inSource.size ?? fromNetlifyConfig.size,
+  stickySessions: inSource.stickySessions ?? fromNetlifyConfig.stickySessions,
 })
 
 /**
@@ -148,6 +152,7 @@ export const getServerRoutes = async (
 export type ServerResult = {
   bundler?: string
   excludedRoutes?: Route[]
+  generator?: string
   instanceSize?: string
   mainFile: string
   path: string
@@ -157,6 +162,7 @@ export type ServerResult = {
   runtimeVersion?: string
   scale?: ServerScale
   size?: number
+  stickySessions?: boolean
 }
 
 /**
@@ -272,6 +278,7 @@ export const bundleServer = async (
   return removeUndefined<ServerResult>({
     bundler: result.bundler,
     excludedRoutes: toExcludedServerRoutes(config.excludedPath),
+    generator: config.generator,
     instanceSize: config.size,
     mainFile: result.mainFile,
     path: result.path,
@@ -281,5 +288,6 @@ export const bundleServer = async (
     runtimeVersion: result.runtimeVersion,
     scale: config.scale,
     size: result.size,
+    stickySessions: config.stickySessions,
   })
 }

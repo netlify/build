@@ -6,6 +6,7 @@ import { mergeConfigs } from '@netlify/config'
 import type { NetlifyConfig } from '../../index.js'
 import { getConfigMutations } from '../../plugins/child/diff.js'
 import { DEPLOY_CONFIG_DIST_PATH, FRAMEWORKS_API_SKEW_PROTECTION_PATH } from '../../utils/frameworks_api.js'
+import { useFrameworkServer } from '../functions/server_entry.js'
 import { CoreStep, CoreStepFunction } from '../types.js'
 
 import { loadSkewProtectionConfig } from './skew_protection.js'
@@ -23,6 +24,15 @@ const ALLOWED_PROPERTIES = [
   ['headers'],
   ['images', 'remote_images'],
   ['redirects'],
+  ['server', 'excludedPath'],
+  ['server', 'generator'],
+  ['server', 'includedFiles'],
+  ['server', 'path'],
+  ['server', 'region'],
+  ['server', 'scale', 'max'],
+  ['server', 'scale', 'min'],
+  ['server', 'size'],
+  ['server', 'stickySessions'],
   ['spa_fallback'],
 ]
 
@@ -59,6 +69,7 @@ const handleSkewProtection = async (buildDir: string, packagePath?: string) => {
 
 const coreStep: CoreStepFunction = async function ({
   buildDir,
+  featureFlags,
   netlifyConfig,
   packagePath,
   systemLog = () => {
@@ -96,12 +107,25 @@ const coreStep: CoreStepFunction = async function ({
   }
 
   // Filtering out any properties that can't be mutated using this API.
-  const filteredConfig = filterConfig(config, [], ALLOWED_PROPERTIES, systemLog)
+  const { server, ...filteredConfig } = filterConfig(config, [], ALLOWED_PROPERTIES, systemLog)
 
   // Merging the config extracted from the API with the initial config.
   const newConfig = mergeConfigs([filteredConfig, netlifyConfig, configOverrides], {
     concatenateArrays: true,
   }) as Partial<NetlifyConfig>
+
+  if (server !== undefined && !useFrameworkServer(featureFlags)) {
+    systemLog('Discarding server config from the Frameworks API because framework servers are off')
+  } else if (server !== undefined) {
+    // Each server setting in the user's config replaces the framework's, arrays
+    // such as `path` included.
+    newConfig.server = (mergeConfigs([{ server }, { server: netlifyConfig.server }]) as Partial<NetlifyConfig>).server
+
+    // We replace `scale` as a whole, so `min` and `max` come from the same source.
+    if (newConfig.server !== undefined && netlifyConfig.server?.scale !== undefined) {
+      newConfig.server.scale = netlifyConfig.server.scale
+    }
+  }
 
   // Diffing the initial and the new configs to compute the mutations (what
   // changed between them).
