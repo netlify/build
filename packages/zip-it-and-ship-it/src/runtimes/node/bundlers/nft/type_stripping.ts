@@ -169,8 +169,10 @@ export const readSource = async ({
 
 /**
  * Returns whether we can rename each TypeScript file to a JavaScript file. We
- * can only if we can rewrite every import of the file, so a file that some code
- * loads with `require`, by a package name or through a symlink keeps its name.
+ * can only if every import of the file will use the new name. Either the
+ * import already uses it, like `require('./file.js')` for `./file.ts`, or we
+ * can rewrite it. A file that some code loads with `require('./file.ts')`, by a
+ * package name or through a symlink keeps its name.
  */
 const getRenamableFiles = ({
   localFiles,
@@ -189,13 +191,17 @@ const getRenamableFiles = ({
 
     for (const [specifier, { isRequire, paths }] of imports) {
       for (const path of paths) {
-        if (tsExtensions.has(extname(path)) && localFiles.has(path)) {
-          const namedPath = getNamedPath(parent, specifier)
-          const namesFile = namedPath === path || getTypeScriptPath(namedPath ?? '') === path
-          const canRewrite = !isRequire && rewritable.has(specifier) && namesFile
+        const jsExtension = JS_EXTENSIONS[extname(path)]
 
-          renamable.set(path, canRewrite && (renamable.get(path) ?? true))
+        if (jsExtension === undefined || !localFiles.has(path)) {
+          continue
         }
+
+        const namedPath = getNamedPath(parent, specifier)
+        const namesNewPath = namedPath === replaceExtension(path, jsExtension)
+        const canRewrite = !isRequire && rewritable.has(specifier) && namedPath === path
+
+        renamable.set(path, (namesNewPath || canRewrite) && (renamable.get(path) ?? true))
       }
     }
   }
