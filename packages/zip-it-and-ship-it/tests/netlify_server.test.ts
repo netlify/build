@@ -1269,6 +1269,37 @@ export default { fetch: (): Response => Response.json({ viaPackage: viaPackage()
     })
   })
 
+  test.skipIf(!canRunTypeScript)(
+    'Keeps every file a package import resolves to under different conditions',
+    async () => {
+      const tmpDir = await writeServer({
+        'package.json': JSON.stringify({
+          type: 'module',
+          imports: { '#tone': { require: './netlify/server/tone.cts', default: './netlify/server/tone.mts' } },
+        }),
+        'netlify/server/index.ts': `import { load } from './bridge.cjs'
+import './other.ts'
+
+export default { fetch: async (): Promise<Response> => Response.json(await load()) }
+`,
+        'netlify/server/bridge.cjs':
+          "exports.load = async () => ({ imported: (await import('#tone')).tone, required: require('#tone').tone })\n",
+        'netlify/server/other.ts': "import './tone.cts'\n",
+        'netlify/server/tone.cts': "const tone: string = 'warm'\nmodule.exports = { tone }\n",
+        'netlify/server/tone.mts': "export const tone: string = 'cool'\n",
+      })
+      const { path } = await zipUnbundled(tmpDir, 'index.ts')
+      const extractDir = await extractArchive(tmpDir, path)
+      const serverDir = join(extractDir, 'netlify', 'server')
+
+      expect((await readdir(serverDir)).sort()).toEqual(['bridge.cjs', 'index.js', 'other.js', 'tone.cts', 'tone.mts'])
+      expect(await runServer(extractDir)).toEqual({
+        body: { imported: 'cool', required: 'warm' },
+        strippedAtRuntime: true,
+      })
+    },
+  )
+
   test.skipIf(!canRunTypeScript || platform === 'win32')(
     'Keeps the name of a TypeScript file that an import reaches through a symlink',
     async () => {

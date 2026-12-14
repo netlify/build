@@ -252,9 +252,14 @@ const traceFilesAndTranspile = async function ({
 
       const resolved = await resolveWithTypeScript(resolveFrom, specifier)
 
+      // In a CommonJS file, NFT can resolve the same import twice, once for
+      // `require` and once for `import`, so we keep the files from both.
       const imports = resolvedImports.get(parent) ?? new Map<string, ResolvedImport>()
-      const isRequire = cjsResolve || imports.get(specifier)?.isRequire === true
-      const paths = typeof resolved === 'string' ? [resolved] : resolved
+      const previous = imports.get(specifier)
+      const isRequire = cjsResolve || previous?.isRequire === true
+      const paths = [
+        ...new Set([...(previous?.paths ?? []), ...(typeof resolved === 'string' ? [resolved] : resolved)]),
+      ]
 
       resolvedImports.set(parent, imports.set(specifier, { isRequire, paths }))
 
