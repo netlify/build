@@ -1041,11 +1041,8 @@ returns `inlineConfig` itself, whatever it is.
 
 The prop name joins the keys with `.`; a key becomes `*` when it is an integer number or when the name so far is
 `build.services`, `build.environment`, `functions` or `functions.*`. A string `'0'` stays `'0'`. A mutation is allowed
-only if its prop name is a key of this table; otherwise `"netlifyConfig.<prop>" is read-only.`
-(`"netlifyConfig." is read-only.` for `[]`). An inherited `Object.prototype` name such as `constructor` passes this
-check. During a build event it then fails §15.4 with
-`"netlifyConfig.constructor" cannot be modified after "undefined".`; during a dev or unknown event it is written
-**(quirk)**.
+only if its prop name is an own key of this table; otherwise `"netlifyConfig.<prop>" is read-only.`
+(`"netlifyConfig." is read-only.` for `[]`).
 
 | Prop name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Last event    |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
@@ -1108,10 +1105,9 @@ written only to `outputConfigPath`; `configPath` is what is backed up.
 - Backup directory: `<buildDir>/.netlify/deploy` (created recursively), with fixed names `netlify.toml`, `_headers`,
   `_redirects`. For each: delete any existing backup (errors ignored), then copy the original if its path is defined and
   it exists.
-- `restoreConfig` with no mutations does nothing. Otherwise, per pair concurrently: if the backup exists, copy it over
-  the destination (the backup is kept), which throws a bug `TypeError` when the destination is undefined **(quirk)**;
-  else delete the destination (errors ignored, so an undefined destination is harmless). So calling it without a prior
-  `updateConfig` deletes site files **(quirk)**. `outputConfigPath` is never restored.
+- `restoreConfig` with no mutations does nothing. Otherwise, per pair concurrently: skip an undefined destination; if
+  the backup exists, copy it over the destination (the backup is kept); else delete the destination (errors ignored). So
+  calling it without a prior `updateConfig` deletes site files **(quirk)**. `outputConfigPath` is never restored.
 
 ### 16.3 TOML serialization
 
