@@ -1500,6 +1500,33 @@ export default { fetch: (): Response => Response.json({ tone: Tone.warm }) }
     )
   })
 
+  test('Fails the build as a user error when Node.js cannot strip types', async () => {
+    const tmpDir = await writeServer({
+      'package.json': '{"type":"module"}',
+      'netlify/server/index.ts': 'export default {}\n',
+    })
+    const descriptor = Object.getOwnPropertyDescriptor(nodeModule, 'stripTypeScriptTypes')
+
+    // We remove it to act like Node.js 22.12.0, which doesn't have it.
+    Reflect.deleteProperty(nodeModule, 'stripTypeScriptTypes')
+
+    try {
+      const error = await zipUnbundled(tmpDir, 'index.ts').catch((err: unknown) => err)
+
+      expect((error as Error).message).toBe(
+        `TypeScript support in Netlify Server needs Node.js 22.13.0 or later, but this build runs Node.js ${process.versions.node}. Upgrade Node.js and try again.`,
+      )
+      expect((error as FunctionBundlingUserError).customErrorInfo).toEqual({
+        type: 'functionsBundling',
+        location: { bundler: 'nft', functionName: 'server', runtime: 'js' },
+      })
+    } finally {
+      if (descriptor !== undefined) {
+        Object.defineProperty(nodeModule, 'stripTypeScriptTypes', descriptor)
+      }
+    }
+  })
+
   test('Fails the build on a static relative import that is not the full path of a file', async () => {
     for (const specifier of ['./helper', './helper.ts', './utils']) {
       const tmpDir = await writeServer({

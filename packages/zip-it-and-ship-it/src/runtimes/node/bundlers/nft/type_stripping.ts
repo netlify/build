@@ -78,7 +78,10 @@ const stripTypes = ({ name, path, source }: { name: string; path: string; source
   const { stripTypeScriptTypes } = module as Partial<typeof module>
 
   if (stripTypeScriptTypes === undefined) {
-    throw new Error(`Stripping the types from ${path} needs Node.js 22.13.0 or later.`)
+    throw new FunctionBundlingUserError(
+      `TypeScript support in Netlify Server needs Node.js 22.13.0 or later, but this build runs Node.js ${process.versions.node}. Upgrade Node.js and try again.`,
+      getErrorInfo(name),
+    )
   }
 
   try {
