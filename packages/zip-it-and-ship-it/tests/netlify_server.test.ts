@@ -1377,11 +1377,17 @@ export default { fetch: (): Response => Response.json({ word }) }
         message: "The default export of './types.ts' is a type, so INDEX must import it with the `type` keyword",
         types: 'export default interface Greeting {\n  message: string\n}\n',
       },
+      {
+        index: "import { Greeting } from '#types'\nexport const greeting: Greeting = { message: 'hi' }\n",
+        message: "'Greeting' is a type exported by '#types', so INDEX must import it with the `type` keyword",
+        packageJson: '{"type":"module","imports":{"#types":"./netlify/server/types.ts"}}',
+        types: interfaceSource,
+      },
     ]
 
-    for (const { index, message, types } of cases) {
+    for (const { index, message, packageJson = '{"type":"module"}', types } of cases) {
       const tmpDir = await writeServer({
-        'package.json': '{"type":"module"}',
+        'package.json': packageJson,
         'netlify/server/index.ts': `${index}export default {}\n`,
         'netlify/server/types.ts': types,
       })

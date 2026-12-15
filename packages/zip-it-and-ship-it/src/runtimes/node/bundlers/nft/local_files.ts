@@ -16,8 +16,8 @@ export interface LocalFile {
   // The file's source, without its types if it's a TypeScript file.
   source: string
 
-  // The specifiers of the file's static imports and exports, relative or not.
-  staticImports: Set<string>
+  // The file's static imports and exports, relative or not.
+  staticImports: Import[]
 
   // The file's original source, if it's a TypeScript file.
   typeScriptSource?: string

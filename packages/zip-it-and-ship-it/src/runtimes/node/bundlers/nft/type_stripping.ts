@@ -160,7 +160,7 @@ export const readSource = async ({
     local: {
       imports,
       source: tracedSource,
-      staticImports: new Set(staticImports.map(({ n: specifier }) => specifier ?? '')),
+      staticImports,
       typeScriptSource: isTypeScript ? source : undefined,
       valueExports: new Set(exports.map(({ n: exportName }) => exportName)),
     },

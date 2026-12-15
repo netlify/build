@@ -74,7 +74,7 @@ export const checkUnresolvedImports = ({
   unresolvedImports: Map<string, Set<string>>
 }) => {
   for (const [path, specifiers] of unresolvedImports) {
-    const staticImports = localFiles.get(path)?.staticImports
+    const staticSpecifiers = new Set(localFiles.get(path)?.staticImports.map(({ n: specifier }) => specifier))
 
     for (const specifier of specifiers) {
       // If we can't resolve `pkg/file.js`, NFT tries `pkg/file.ts` next. We only
@@ -82,7 +82,7 @@ export const checkUnresolvedImports = ({
       const typeScriptSpecifier = getTypeScriptPath(specifier)
       const isResolved = typeScriptSpecifier !== undefined && resolvedImports.get(path)?.has(typeScriptSpecifier)
 
-      if (staticImports?.has(specifier) && !RELATIVE_SPECIFIER.test(specifier) && !isResolved) {
+      if (staticSpecifiers.has(specifier) && !RELATIVE_SPECIFIER.test(specifier) && !isResolved) {
         throw new FunctionBundlingUserError(
           `Cannot find package '${specifier}', imported from ${path}. If it's a path alias from tsconfig.json, Node.js won't read it. You can use subpath imports in package.json instead, which start with \`#\`.`,
           getErrorInfo(name),
@@ -253,8 +253,8 @@ export const checkTypeImports = ({
   const parsedExports = new Map<string, Exports | undefined>()
 
   for (const [path, file] of localFiles) {
-    for (const { d: dynamicStart, n: specifier, se: statementEnd, ss: statementStart } of file.imports) {
-      if (dynamicStart !== -1 || specifier === undefined) {
+    for (const { n: specifier, se: statementEnd, ss: statementStart } of file.staticImports) {
+      if (specifier === undefined) {
         continue
       }
 
