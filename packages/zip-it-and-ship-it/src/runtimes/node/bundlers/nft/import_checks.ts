@@ -16,7 +16,7 @@ import {
 
 /**
  * Fails the build when a static import names a relative path that isn't a
- * file, since Node.js would fail to load it.
+ * file.
  */
 export const checkRelativeImports = async ({
   imports,
@@ -59,8 +59,8 @@ export const checkRelativeImports = async ({
 
 /**
  * Fails the build when a static import from one of the server's files can't be
- * resolved, since Node.js would fail to load the file. The most likely cause is
- * a path alias from `tsconfig.json`, which Node.js doesn't read.
+ * resolved. The most likely cause is a path alias from `tsconfig.json`, which
+ * Node.js doesn't read.
  */
 export const checkUnresolvedImports = ({
   localFiles,

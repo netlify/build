@@ -255,10 +255,12 @@ const traceFilesAndTranspile = async function ({
         return resolveFrom(specifier)
       }
 
-      let resolved: string | string[]
+      let resolved: string[]
 
       try {
-        resolved = await resolveWithTypeScript(resolveFrom, specifier)
+        // On Windows, NFT can return a `#` import's target with forward slashes.
+        // We return the normalized paths, so NFT reads each file under one path.
+        resolved = [await resolveWithTypeScript(resolveFrom, specifier)].flat().map((path) => normalize(path))
       } catch (error) {
         unresolvedImports.set(parent, (unresolvedImports.get(parent) ?? new Set<string>()).add(specifier))
 
@@ -270,9 +272,7 @@ const traceFilesAndTranspile = async function ({
       const imports = resolvedImports.get(parent) ?? new Map<string, ResolvedImport>()
       const previous = imports.get(specifier)
       const isRequire = cjsResolve || previous?.isRequire === true
-      // On Windows, NFT can return a `#` import's target with forward slashes.
-      const resolvedPaths = (typeof resolved === 'string' ? [resolved] : resolved).map((path) => normalize(path))
-      const paths = [...new Set([...(previous?.paths ?? []), ...resolvedPaths])]
+      const paths = [...new Set([...(previous?.paths ?? []), ...resolved])]
 
       resolvedImports.set(parent, imports.set(specifier, { isRequire, paths }))
 
