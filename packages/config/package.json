@@ -81,7 +81,6 @@
     "cron-parser": "^5.0.0",
     "deepmerge": "^4.2.2",
     "figures": "^6.0.0",
-    "find-up": "^7.0.0",
     "smol-toml": "^1.5.2",
     "validate-npm-package-name": "^5.0.0",
     "yaml": "^2.8.0",

@@ -2,11 +2,10 @@ import { existsSync } from 'fs'
 import { readFile } from 'fs/promises'
 import { join, resolve } from 'path'
 
-import { findUp } from 'find-up'
-
 import { throwUserError } from './error.js'
 import { parseToml } from './toml.js'
 import type { RawConfig } from './types.js'
+import { findUp } from './utils/fs.js'
 
 const FILENAME = 'netlify.toml'
 
@@ -38,7 +37,7 @@ export const findConfigFile = async function ({
   }
 
   // Not bounded by the repository root.
-  return findInDirectory(repositoryRoot) ?? (await findUp(FILENAME, { cwd }))
+  return findInDirectory(repositoryRoot) ?? (await findUp(FILENAME, cwd))
 }
 
 // A directory named `netlify.toml` counts, and fails when read.

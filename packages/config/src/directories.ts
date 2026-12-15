@@ -1,12 +1,10 @@
 import { existsSync, promises as fs } from 'fs'
 import { dirname, relative, resolve, sep } from 'path'
 
-import { findUp } from 'find-up'
-
 import { throwUserError } from './error.js'
 import { runGit } from './git.js'
 import type { ResolvedOptions } from './options.js'
-import { isDirectory } from './utils/fs.js'
+import { findUp, isDirectory } from './utils/fs.js'
 
 export interface Directories {
   /** Absolute. */
@@ -36,7 +34,7 @@ export const resolveDirectories = async function (options: ResolvedOptions): Pro
 
 // A `.git` file, as in a worktree, doesn't count.
 const findRepositoryRoot = async function (cwd: string): Promise<string> {
-  const gitDirectory = await findUp('.git', { cwd, type: 'directory' })
+  const gitDirectory = await findUp('.git', cwd, 'directory')
   return gitDirectory === undefined ? cwd : dirname(gitDirectory)
 }
 
