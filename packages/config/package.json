@@ -24,11 +24,23 @@
   ],
   "scripts": {
     "prebuild": "rm -rf lib",
-    "build": "tsc",
+    "build": "npm run build:js && npm run build:schema",
+    "build:js": "tsc",
+    "build:schema": "node --experimental-strip-types scripts/build_schema.ts",
     "typecheck": "tsc --noEmit && tsc -p tests/tsconfig.json",
     "test": "npm run typecheck && vitest run",
     "test:dev": "vitest",
     "test:ci": "npm run typecheck && vitest run --coverage --reporter=default"
+  },
+  "nx": {
+    "targets": {
+      "build": {
+        "outputs": [
+          "{projectRoot}/lib",
+          "{projectRoot}/schema.json"
+        ]
+      }
+    }
   },
   "keywords": [
     "javascript",

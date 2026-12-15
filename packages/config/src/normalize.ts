@@ -1,25 +1,14 @@
 import { mergeConfigs } from './merge.js'
 import { isDefined, removeUndefined, removeUnset, spreadValue } from './normalize_values.js'
-import type { FunctionConfig, FunctionsDirectoryOrigin, NormalizedConfig, RawConfig, SourceEntry } from './types.js'
+import { FUNCTION_PROPERTIES } from './schema.js'
+import type { FunctionsDirectoryOrigin, NormalizedConfig, RawConfig, SourceEntry } from './types.js'
 import { isPlainObj } from './utils/is_plain_obj.js'
 import { checkMerged, checkNormalized } from './validate/rules.js'
 
 export const WILDCARD_ALL = '*'
 
 /** Properties of a function's configuration, which `functions.<property>` sets for every function. */
-export const FUNCTION_CONFIG_PROPERTIES = new Set<string>([
-  'deno_import_map',
-  'directory',
-  'external_node_modules',
-  'generator',
-  'ignored_node_modules',
-  'included_files',
-  'memory',
-  'node_bundler',
-  'region',
-  'schedule',
-  'vcpu',
-] satisfies readonly (keyof FunctionConfig)[])
+const FUNCTION_CONFIG_PROPERTIES = new Set(FUNCTION_PROPERTIES)
 
 export const normalizeConfig = function (
   config: SourceEntry,

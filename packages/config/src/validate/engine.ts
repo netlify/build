@@ -1,8 +1,7 @@
 import { tagUserError, throwUserError } from '../error.js'
+import type { PathSegment } from '../schema.js'
 import { THEME } from '../log.js'
 import { serializeToml } from '../toml.js'
-
-export type PathSegment = string | number
 
 /**
  * A check on the configuration, and the error reported when it fails. Rules run in order and the

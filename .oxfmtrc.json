@@ -11,6 +11,7 @@
     "packages/*/test/**/fixtures*/**",
     "packages/*/benchmarks/**/fixtures*/**",
     "packages/*/lib",
+    "packages/config/schema.json",
     "packages/*/dist",
     "packages/edge-bundler/deno/**",
     "packages/edge-bundler/*/vendor/**",

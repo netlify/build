@@ -37,7 +37,7 @@ export default tseslint.config(
   },
   // The base tsconfig includes every file, so it would shadow a package's stricter tsconfig.
   {
-    files: ['packages/config/src/**/*.ts', 'packages/config/tests/**/*.ts'],
+    files: ['packages/config/src/**/*.ts', 'packages/config/tests/**/*.ts', 'packages/config/scripts/**/*.ts'],
     languageOptions: {
       parserOptions: {
         project: ['./packages/config/tsconfig.json', './packages/config/tests/tsconfig.json'],
@@ -92,6 +92,13 @@ export default tseslint.config(
   // (or be configured to handle) package exports
   {
     files: ['packages/build/tests/**/*.ts', 'packages/config/tests/**/*.ts'],
+    rules: {
+      'n/no-missing-import': 'off',
+    },
+  },
+  {
+    // They run after `tsc`, on its output, which may not exist yet.
+    files: ['packages/config/scripts/**/*.ts'],
     rules: {
       'n/no-missing-import': 'off',
     },

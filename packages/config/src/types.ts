@@ -1,5 +1,8 @@
 import type { NetlifyAPI } from '@netlify/api'
 import type { MinimalHeader } from '@netlify/headers-parser'
+import type * as z from 'zod'
+
+import type { build, database, edgeFunction, functionConfig, plugin, server } from './schema.js'
 
 // A type says what has been checked: outside values start as `unknown` or `RawConfig` and are typed
 // by the validation rules. Properties no rule checks, and data from the API and caches, are trusted.
@@ -12,39 +15,13 @@ export type ConfigOrigin = 'ui' | 'config' | 'default' | 'inline'
 /** Where `functionsDirectory` came from. `-v1` values are the legacy `build.functions` and default directory. */
 export type FunctionsDirectoryOrigin = 'ui' | 'config' | 'config-v1' | 'default' | 'default-v1'
 
-export type NodeBundler = 'esbuild' | 'nft' | 'zisi' | 'none'
+// The types of properties that rules check come from their schemas.
 
-export interface FunctionConfig {
-  deno_import_map?: string | undefined
-  directory?: string | undefined
-  external_node_modules?: string[] | undefined
-  /** The framework that generated the function. Set by frameworks only, never in `netlify.toml`. */
-  generator?: string | undefined
-  ignored_node_modules?: string[] | undefined
-  included_files?: string[] | undefined
-  /** In MB, or a string with a unit such as `"2gb"`. */
-  memory?: number | string | undefined
-  node_bundler?: NodeBundler | undefined
-  region?: string | undefined
-  /** A cron expression. The cron parser also accepts falsy values and arrays of predefined names. */
-  schedule?: unknown
-  vcpu?: number | undefined
-}
+export type FunctionConfig = z.infer<typeof functionConfig>
 
-export interface EdgeFunctionDeclaration {
-  function: string
-  path?: string | undefined
-  excludedPath?: string | string[] | undefined
-  pattern?: string | undefined
-  excludedPattern?: string | string[] | undefined
-  cache?: 'manual' | 'off' | undefined
-  /** HTTP method names, matched case-insensitively. */
-  method?: string | string[] | undefined
-  header?: Record<string, string | boolean> | undefined
-  name?: string | undefined
-  /** Set by frameworks and extensions only, never in `netlify.toml`. */
-  generator?: string | undefined
-}
+export type NodeBundler = NonNullable<FunctionConfig['node_bundler']>
+
+export type EdgeFunctionDeclaration = z.infer<typeof edgeFunction>
 
 /** Build settings in one source, after case normalization. Only `command` is checked at this stage. */
 type SourceBuild = Record<string, unknown> & { command?: string | undefined }
@@ -63,10 +40,9 @@ export type SourceEntry = RawConfig & {
 /** A source, whose context entries are processed. Other properties are checked once sources are merged. */
 export type SourceConfig = SourceEntry & { context?: Record<string, SourceEntry> | undefined }
 
-export interface PluginConfig {
-  package: string
+/** Normalization sets `inputs`, and `origin` unless an older `@netlify/build` already did. */
+export type PluginConfig = z.infer<typeof plugin> & {
   inputs: Record<string, unknown>
-  pinned_version?: string | undefined
   origin?: ConfigOrigin | undefined
 }
 
@@ -79,21 +55,16 @@ export type ProcessingConfig = Record<string, unknown> & {
   skip_processing?: boolean | undefined
 }
 
-export type BuildConfig = Record<string, unknown> & {
-  base?: string | undefined
-  command?: string | undefined
-  commandOrigin?: ConfigOrigin | undefined
-  edge_functions?: string | undefined
-  /** Values are coerced to strings when computing `env`, so `netlify.toml` may use other scalars. */
-  environment: Record<string, unknown>
-  /** Legacy mirror of `functionsDirectory`. */
-  functions?: string | undefined
-  ignore?: string | undefined
-  processing: ProcessingConfig
-  publish: string
-  publishOrigin: ConfigOrigin
-  services: Record<string, unknown>
-}
+export type BuildConfig = Record<string, unknown> &
+  Pick<z.infer<typeof build>, 'base' | 'command' | 'edge_functions' | 'functions' | 'ignore'> & {
+    commandOrigin?: ConfigOrigin | undefined
+    /** Values are coerced to strings when computing `env`, so `netlify.toml` may use other scalars. */
+    environment: Record<string, unknown>
+    processing: ProcessingConfig
+    publish: string
+    publishOrigin: ConfigOrigin
+    services: Record<string, unknown>
+  }
 
 export type FunctionsConfig = Record<string, FunctionConfig> & { '*': FunctionConfig }
 
@@ -103,22 +74,7 @@ export interface ConfigExtension {
 }
 
 /** A Netlify Server, configured in `[server]`. `region` and `size` are lowercased. */
-export interface ServerConfig {
-  /** URL paths the server handles, each starting with `/`. */
-  path?: string | string[] | undefined
-  /** URL paths within `path` the server doesn't handle. */
-  excludedPath?: string | string[] | undefined
-  /** The framework that generated the server. Set by frameworks only, never in `netlify.toml`. */
-  generator?: string | undefined
-  /** Globs of additional files to include in the server's bundle. */
-  includedFiles?: string[] | undefined
-  region?: 'cmh' | 'fra' | undefined
-  size?: 'small' | 'medium' | 'large' | undefined
-  /** How many instances run, with `min` at most `max`. */
-  scale?: { min?: number | undefined; max?: number | undefined } | undefined
-  /** Whether a visitor's requests go back to the instance that served them last, if it's available. */
-  stickySessions?: boolean | undefined
-}
+export type ServerConfig = z.infer<typeof server>
 
 // Declared apart from `RawConfig`'s index signature: `Omit` on a type with one erases known properties.
 interface NormalizedProperties {
@@ -128,7 +84,7 @@ interface NormalizedProperties {
   functionsDirectoryOrigin?: FunctionsDirectoryOrigin | undefined
   plugins: PluginConfig[]
   edge_functions?: EdgeFunctionDeclaration[] | undefined
-  database?: { migrations?: { path?: string | undefined } | undefined } | undefined
+  database?: z.infer<typeof database> | undefined
   server?: ServerConfig | undefined
   dev?: Record<string, unknown> | undefined
   images?: (Record<string, unknown> & { remote_images?: string[] | undefined }) | undefined

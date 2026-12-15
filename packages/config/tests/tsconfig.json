@@ -6,6 +6,6 @@
     // Resolve `@netlify/testing` through its package exports, not to its less strict sources.
     "paths": {}
   },
-  "include": ["**/*.ts"],
+  "include": ["**/*.ts", "../scripts/**/*.ts"],
   "exclude": ["**/fixtures/**"]
 }
