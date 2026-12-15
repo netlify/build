@@ -122,7 +122,8 @@ Always present after full resolution:
   (object).
 - `functions` (object) with a `'*'` key.
 - `headers` (array of `{ for, values }`) and `redirects` (array of minimal redirect objects).
-- `plugins` (array); every item has `package`, `inputs` (object) and normally `origin` (§9.3).
+- `plugins` (array); every item has `package`, `inputs` (an object, absent when set to `null`, §9.5) and normally
+  `origin` (§9.3).
 
 Optional:
 
@@ -593,7 +594,7 @@ context is appended after existing packages. Top-level-only plugins are kept.
 
 - Each input is first stripped of top-level keys whose value is `undefined` or `null`, and of the same keys in `build`;
   a missing `build` becomes `{}`. So the result always has `build` (at least `{}`), except that an empty input list
-  returns `{}`.
+  returns `{}`. A `null` `build` throws a bug `TypeError` **(quirk)**.
 - `null` or `undefined` at the top level or directly in `build` never override. Deeper `null` does override. Blank
   strings do override (they are removed later, §9.5).
 - Inputs are deep-merged left to right; later wins. Plain objects merge by key union. On a type mismatch the later value
@@ -898,9 +899,10 @@ publish. These files are not searched elsewhere.
 
 ### 13.1 Shape
 
-`Record<name, { sources: Source[], value: string }>`, with `Source` one of `configFile`, `ui`, `account`, `general`,
-`internal` (these exact strings). `sources` lists every source setting the name, highest first; `value` comes from the
-first. With `mode === 'buildbot'`, `env` is `{}` (cached internal variables included).
+`Record<name, { sources: Source[], value: string | null | undefined }>`, with `Source` one of `configFile`, `ui`,
+`account`, `general`, `internal` (these exact strings). `sources` lists every source setting the name, highest first;
+`value` comes from the first, and is `null` or `undefined` only when that source sets it so (§13.2). With
+`mode === 'buildbot'`, `env` is `{}` (cached internal variables included).
 
 ### 13.2 Sources, highest first
 
@@ -932,8 +934,9 @@ first. With `mode === 'buildbot'`, `env` is `{}` (cached internal variables incl
 - `GET …/accounts/<siteInfo.account_slug>/env?context_name=<context>[&site_id=<siteId>]` (raw `context`). No request and
   `{}` when `account_slug` is undefined.
 - Variables are sorted by `key` case-insensitively; the value is the first entry of `values` whose `context` is `all` or
-  equals `context`, in array order. Variables with no key, no matching value or an empty value are dropped.
-  `branch`-scoped values only match when `context === 'branch'`.
+  equals `context`, in array order. Variables with no matching value or an empty value are dropped. A variable with no
+  `key` makes the sort throw when there are others, so the result is `{}`; alone and with a value, it is named
+  `"undefined"` **(quirk)**. `branch`-scoped values only match when `context === 'branch'`.
 - Every failure is swallowed silently and gives `{}`.
 
 ### 13.5 Internal source
@@ -1002,7 +1005,7 @@ Any merged entry whose non-null `buildPlugin` URL has an extension other than `.
 
 ### 14.4 Auto-install
 
-Runs after env resolution in every mode. Never throws.
+Runs after env resolution in every mode. Never throws, except from step 7.
 
 1. Skipped unless `auto_install_required_extensions_v2` is truthy.
 2. Skipped when `accountId`, `siteId` or `token` is missing, or `offline`. With `debug`, first
@@ -1011,7 +1014,7 @@ Runs after env resolution in every mode. Never throws.
 3. Reads `dependencies` (own keys, not `devDependencies`) of `<buildDir>/package.json`, cached per process **(quirk)**.
    Missing or unparsable: skipped.
 4. `GET <EXTENSION_API_BASE_URL from process.env, default https://api.netlifysdk.com>/meta/auto-installable` (ignores
-   `host` and `testOpts`). Failure:
+   `host` and `testOpts`). The path is resolved against the base URL, so any path in the base is dropped. Failure:
    `console.error('Failed to fetch auto-installable extensions meta: <message>', error)` and empty metadata. The body is
    used as is, expected to be an array of `{ slug, hostSiteUrl, packages }`.
 5. Candidates: metadata entries whose `slug` is not installed and whose `packages` include a dependency.
@@ -1019,7 +1022,8 @@ Runs after env resolution in every mode. Never throws.
    `console.log('Installing extension "<slug>" on team "<accountId>" required by package(s): "<packages joined by '",'>"')`
    (stdout); `POST <hostSiteUrl>/.netlify/functions/handler/on-install` with body `{"teamId":"<accountId>"}`, headers
    `netlify-token: <token>` and the §4.5 `User-Agent`. OK or 409 succeeds; other statuses fail silently.
-7. If any succeeded, extensions are fetched again (§4.5) and replace the list.
+7. If any succeeded, extensions are fetched again (§4.5) and replace the list. A failure there escapes step 8, so
+   `resolveConfig` rejects with the §4.5 error **(quirk)**.
 8. Any exception: `console.error('Failed to auto install extension(s): <message>', error)`, original list kept.
 
 ## 15. Mutations (`applyMutations`)
@@ -1041,7 +1045,9 @@ The prop name joins the keys with `.`; a key becomes `*` when it is an integer n
 `build.services`, `build.environment`, `functions` or `functions.*`. A string `'0'` stays `'0'`. A mutation is allowed
 only if its prop name is a key of this table; otherwise `"netlifyConfig.<prop>" is read-only.`
 (`"netlifyConfig." is read-only.` for `[]`). An inherited `Object.prototype` name such as `constructor` passes this
-check, then fails §15.4 with `"netlifyConfig.constructor" cannot be modified after "undefined".` **(quirk)**
+check. During a build event it then fails §15.4 with
+`"netlifyConfig.constructor" cannot be modified after "undefined".`; during a dev or unknown event it is written
+**(quirk)**.
 
 | Prop name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Last event    |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
@@ -1104,9 +1110,10 @@ written only to `outputConfigPath`; `configPath` is what is backed up.
 - Backup directory: `<buildDir>/.netlify/deploy` (created recursively), with fixed names `netlify.toml`, `_headers`,
   `_redirects`. For each: delete any existing backup (errors ignored), then copy the original if its path is defined and
   it exists.
-- `restoreConfig` with no mutations does nothing. Otherwise, per pair concurrently: skip an undefined destination; if
-  the backup exists, copy it over the destination (the backup is kept); else delete the destination (errors ignored). So
-  calling it without a prior `updateConfig` deletes site files **(quirk)**. `outputConfigPath` is never restored.
+- `restoreConfig` with no mutations does nothing. Otherwise, per pair concurrently: if the backup exists, copy it over
+  the destination (the backup is kept), which throws a bug `TypeError` when the destination is undefined **(quirk)**;
+  else delete the destination (errors ignored, so an undefined destination is harmless). So calling it without a prior
+  `updateConfig` deletes site files **(quirk)**. `outputConfigPath` is never restored.
 
 ### 16.3 TOML serialization
 
@@ -1128,8 +1135,9 @@ written only to `outputConfigPath`; `configPath` is what is backed up.
   plain objects with a non-falsy value; other processing keys minus falsy ones; `processing` dropped if empty;
   `services` kept only if a non-empty plain object; other build keys minus falsy ones; `build` dropped if empty.
 - `plugins`, `headers`: kept only if non-empty arrays; items unchanged.
-- `redirects`: kept only if a non-empty array. Each plain-object item loses `force` and `proxy` when `false`, and
-  `query`, `conditions`, `headers` when not non-empty plain objects; other keys kept verbatim.
+- `redirects`: kept only if a non-empty array. Each plain-object item loses `force` and `proxy` when `false`. `query`,
+  `conditions` and `headers` lose their falsy values, and are dropped if not plain objects or left empty; other keys
+  kept verbatim.
 - `context`: each entry simplified recursively; an entry that becomes `{}` is kept (empty `[context.x]` table);
   `context` dropped only with no entries.
 - Output key order: other keys in original order, then `functions`, `build`, `plugins`, `headers`, `redirects`,
@@ -1155,8 +1163,8 @@ else is omitted (`build.services`, `build.functions`, `images`, `dev`, `edge_fun
 - Resulting key order: `headersOrigin`, `redirectsOrigin`, `baseRelDir`, `functionsDirectory`, `functions`, `build`
   (`base`, `command`, `commandOrigin`, `edge_functions`, `ignore`, `publish`, `publishOrigin`, `environment`,
   `processing`), `plugins`, `headers`, `redirects`, each only if kept.
-- `cleanupConfig({})` is `{}`. `build`, `build.environment` or `plugins` set to `null`, or a non-object environment,
-  throw a bug `TypeError`.
+- `cleanupConfig({})` is `{}`. `build`, `build.environment` or `plugins` set to `null` throw a bug `TypeError`. Another
+  non-object `build.environment` prints its own keys: a string prints its indexes, a number nothing **(quirk)**.
 
 ## 18. Logging
 
@@ -1282,10 +1290,11 @@ Changing any of these breaks @netlify/build, netlify-cli or the buildbot.
    reused under `use_cached_site_info`.
 6. **`EVENTS` and `DEV_EVENTS`**: contents and order.
 7. **`mergeConfigs`** with `concatenateArrays`: later wins for objects and scalars, arrays concatenated later-first,
-   `build` always present.
+   `build` always present unless the list is empty.
 8. **`applyMutations`**: pure; the read-only and after-event texts; dev events never reject build props.
 9. **`cleanupConfig`**: the key set of §17.
 10. **`updateConfig`/`restoreConfig`**: no-op without mutations; mutations win over context properties;
     `_headers`/`_redirects` merged into `netlify.toml` and deleted; backups in `<buildDir>/.netlify/deploy`; restore
     copies backups back and deletes files without one.
-11. **Binary**: its flags, JSON output without `token` and with `hasApi`, exit codes 0/1/2, logs only on stderr.
+11. **Binary**: its flags, JSON output without `token` and with `hasApi`, exit codes 0/1/2, logs only on stderr except
+    those of §18.5.
