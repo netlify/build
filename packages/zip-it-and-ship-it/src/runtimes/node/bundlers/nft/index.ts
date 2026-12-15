@@ -270,9 +270,9 @@ const traceFilesAndTranspile = async function ({
       const imports = resolvedImports.get(parent) ?? new Map<string, ResolvedImport>()
       const previous = imports.get(specifier)
       const isRequire = cjsResolve || previous?.isRequire === true
-      const paths = [
-        ...new Set([...(previous?.paths ?? []), ...(typeof resolved === 'string' ? [resolved] : resolved)]),
-      ]
+      // On Windows, NFT can return a `#` import's target with forward slashes.
+      const resolvedPaths = (typeof resolved === 'string' ? [resolved] : resolved).map((path) => normalize(path))
+      const paths = [...new Set([...(previous?.paths ?? []), ...resolvedPaths])]
 
       resolvedImports.set(parent, imports.set(specifier, { isRequire, paths }))
 
