@@ -1,4 +1,4 @@
-import { extname } from 'path'
+import { dirname, extname, resolve } from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
 
 import type { parse } from 'es-module-lexer'
@@ -71,7 +71,13 @@ export const getTypeScriptPath = (path: string) => {
 
 /**
  * Returns the absolute path of a relative import, like `/server/lib.ts` for
- * `./lib.ts` in `/server/index.ts`.
+ * `./lib.ts` in `/server/index.ts`. Node.js reads an import as a URL, so it can
+ * have escapes like `%20`, but it reads a `require` path as it is.
  */
-export const getNamedPath = (parent: string, specifier: string) =>
-  RELATIVE_SPECIFIER.test(specifier) ? fileURLToPath(new URL(specifier, pathToFileURL(parent))) : undefined
+export const getNamedPath = (parent: string, specifier: string, { isRequire = false } = {}) => {
+  if (!RELATIVE_SPECIFIER.test(specifier)) {
+    return
+  }
+
+  return isRequire ? resolve(dirname(parent), specifier) : fileURLToPath(new URL(specifier, pathToFileURL(parent)))
+}

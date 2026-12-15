@@ -198,7 +198,9 @@ const getRenamableFiles = ({
           continue
         }
 
-        const namedPath = getNamedPath(parent, specifier)
+        // `es-module-lexer` only finds imports, so anything else NFT followed is a
+        // `require`, even one that goes through `createRequire`.
+        const namedPath = getNamedPath(parent, specifier, { isRequire: !rewritable.has(specifier) })
         const namesNewPath = namedPath === replaceExtension(path, jsExtension)
         const canRewrite = !isRequire && rewritable.has(specifier) && namedPath === path
 

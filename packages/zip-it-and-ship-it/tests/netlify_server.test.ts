@@ -1319,6 +1319,25 @@ export default { fetch: (): Response => Response.json({ word }) }
     expect(await runServer(extractDir)).toEqual({ body: { word: 'hello' }, strippedAtRuntime: false })
   })
 
+  test.skipIf(!canStripTypes)('Reads a required path as a file path, not a URL', async () => {
+    const tmpDir = await writeServer({
+      'package.json': '{"type":"module"}',
+      'netlify/server/index.ts': `import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const { word } = require('./100%.js')
+
+export default { fetch: (): Response => Response.json({ word }) }
+`,
+      'netlify/server/100%.ts': "export const word: string = 'hello'\n",
+    })
+    const { path } = await zipUnbundled(tmpDir, 'index.ts')
+    const extractDir = await extractArchive(tmpDir, path)
+
+    expect((await readdir(join(extractDir, 'netlify', 'server'))).sort()).toEqual(['100%.js', 'index.js'])
+    expect(await runServer(extractDir)).toEqual({ body: { word: 'hello' }, strippedAtRuntime: false })
+  })
+
   test.skipIf(!canRunTypeScript || platform === 'win32')(
     'Keeps the name of a TypeScript file that an import reaches through a symlink',
     async () => {
