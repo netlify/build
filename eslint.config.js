@@ -171,7 +171,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['packages/config/src/log/theme.ts'],
+    files: ['packages/config/src/log.ts'],
     rules: {
       // util.styleText exists in 22.12.0 and works fine, it was only
       // marked stable in 22.13.0
@@ -180,7 +180,7 @@ export default tseslint.config(
   },
   {
     // Not `bin` entries themselves (each package's bin.js imports them), but they keep their shebangs
-    files: ['**/bin.{js,ts}', 'packages/config/src/bin/main.{js,ts}'],
+    files: ['**/bin.{js,ts}'],
     rules: {
       'n/hashbang': 'off',
     },
