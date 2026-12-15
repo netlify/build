@@ -1180,7 +1180,7 @@ else is omitted (`build.services`, `build.functions`, `images`, `dev`, `edge_fun
   multi-line `^\s*$` match. Consecutive blank lines collapse (`"a\n\n\nb"` → `"a\n\u200B\u200B\nb"`) **(quirk)**.
 - Colours are auto-detected (forced with `FORCE_COLOR`): warnings bright yellow; sub-headers cyan bold; validation
   highlights per §10.2.
-- A sub-header is `"\n" + pointer + " " + title`, where pointer is `❯` (or `>` without Unicode).
+- A sub-header is `"\n❯ " + title`.
 - An object is printed as YAML with sorted map keys, sequences in order, `undefined` values omitted, trailing whitespace
   trimmed, uncoloured.
 

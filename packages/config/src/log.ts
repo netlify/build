@@ -1,6 +1,5 @@
 import { styleText } from 'node:util'
 
-import figures from 'figures'
 import { stringify } from 'yaml'
 
 import type { BufferedLogs, Logs } from './types.js'
@@ -39,7 +38,7 @@ export const logWarning = function (logs: Logs | undefined, message: string) {
 }
 
 export const logSubHeader = function (logs: Logs | undefined, title: string) {
-  log(logs, `\n${figures.pointer} ${title}`, THEME.subHeader)
+  log(logs, `\n❯ ${title}`, THEME.subHeader)
 }
 
 export const logObject = function (logs: Logs | undefined, object: object) {
