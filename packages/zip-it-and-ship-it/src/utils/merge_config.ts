@@ -9,10 +9,17 @@ export const mergeConfig = <T extends Record<string, unknown>>(...configs: Parti
         continue
       }
 
-      const current = merged[key]
+      if (!Array.isArray(value)) {
+        merged[key] = value
 
-      merged[key] =
-        Array.isArray(current) && Array.isArray(value) ? [...(current as unknown[]), ...(value as unknown[])] : value
+        continue
+      }
+
+      const current: unknown = merged[key]
+
+      merged[key] = Array.isArray(current)
+        ? [...(current as unknown[]), ...(value as unknown[])]
+        : [...(value as unknown[])]
     }
   }
 
