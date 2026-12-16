@@ -23,7 +23,7 @@ export interface PackageJsonFile {
 }
 
 export const getClosestPackageJson = async (resolveDir: string, boundary?: string): Promise<PackageJsonFile | null> => {
-  let packageJsonPath
+  let packageJsonPath: string | undefined
 
   for (const directory of walkUp(resolveDir, { last: boundary })) {
     // We stop traversing if we're about to leave the boundaries of any
@@ -76,11 +76,11 @@ export const getPackageJsonIfAvailable = async (srcDir: string): Promise<Package
 export const readPackageJson = async (path: string) => {
   try {
     // The path depends on the user's build, i.e. must be dynamic
-    const packageJson = JSON.parse(await fs.readFile(path, 'utf8'))
+    const packageJson = JSON.parse(await fs.readFile(path, 'utf8')) as Record<string, unknown>
 
     return sanitizePackageJson(packageJson)
   } catch (error) {
-    throw new Error(`${path} is invalid JSON: ${error.message}`)
+    throw new Error(`${path} is invalid JSON: ${(error as Error).message}`)
   }
 }
 

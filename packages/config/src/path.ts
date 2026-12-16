@@ -33,8 +33,7 @@ export const getConfigPath = async function ({
     searchConfigFile(repositoryRoot),
     findUp(FILENAME, { cwd }),
   ]
-  for (const candidate of candidates) {
-    const configPath = await candidate
+  for (const configPath of candidates) {
     if (configPath) {
       return configPath
     }
