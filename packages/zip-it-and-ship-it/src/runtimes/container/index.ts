@@ -1,4 +1,4 @@
-import { cp } from 'fs/promises'
+import { copyFile } from 'fs/promises'
 import { basename, dirname, extname } from 'path'
 
 import { SourceFile } from '../../function.js'
@@ -59,7 +59,7 @@ const processArchive = async ({ cache, path }: { cache: RuntimeCache; path: stri
 const zipFunction: ZipFunction = async function ({ config, destFolder, filename, srcPath, isInternal }) {
   const destPath = `${destFolder}/${filename}`
 
-  await cp(srcPath, destPath, { dereference: true })
+  await copyFile(srcPath, destPath)
 
   return {
     config,

@@ -1,5 +1,5 @@
 import type { Stats } from 'fs'
-import { cp } from 'fs/promises'
+import { copyFile } from 'fs/promises'
 import { basename, dirname, extname, join } from 'path'
 
 import { SourceFile } from '../../function.js'
@@ -161,7 +161,7 @@ const zipFunction: ZipFunction = async function ({
   // We do this only if we're not building from source, as otherwise the build
   // step already handled that.
   if (!isSource) {
-    await cp(binary.path, destPath, { dereference: true })
+    await copyFile(binary.path, destPath)
   }
 
   return {

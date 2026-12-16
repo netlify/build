@@ -1,4 +1,4 @@
-import { cp } from 'fs/promises'
+import { copyFile } from 'fs/promises'
 import { dirname, extname, join } from 'path'
 
 import { type Span, trace } from '@opentelemetry/api'
@@ -65,7 +65,7 @@ const zipFunction: ZipFunction = async function ({
   if (extension === '.zip') {
     const destPath = join(destFolder, filename)
 
-    await cp(srcPath, destPath, { dereference: true })
+    await copyFile(srcPath, destPath)
 
     return { config, path: destPath, entryFilename: '' }
   }
