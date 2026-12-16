@@ -52,6 +52,9 @@ interface ServerConfig {
    */
   excludedPath?: Many<`/${string}`, 'mutable'>
 
+  /** The framework that generated the server, e.g. `my-framework@1.0.0`. */
+  generator?: string
+
   /**
    * Glob patterns of additional files to include in the server's bundle,
    * relative to the base directory
@@ -83,6 +86,12 @@ interface ServerConfig {
    * Size of the instances the server runs on
    */
   size?: 'small' | 'medium' | 'large'
+
+  /**
+   * Whether we send a visitor's requests back to the instance that served them
+   * last, if it's available
+   */
+  stickySessions?: boolean
 }
 
 interface ImagesConfig {

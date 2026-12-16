@@ -9,8 +9,6 @@ import * as importPlugin from 'eslint-plugin-import'
 import node from 'eslint-plugin-n'
 import tseslint from 'typescript-eslint'
 
-import temporarySuppressions from './eslint_temporary_suppressions.js'
-
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
@@ -35,6 +33,22 @@ export default tseslint.config(
         project: ['./tsconfig.base.json', './packages/*/tsconfig.json'],
         tsconfigRootDir: __dirname,
       },
+    },
+  },
+  // The base tsconfig includes every file, so it would shadow a package's stricter tsconfig.
+  {
+    files: ['packages/config/tests/**/*.ts'],
+    languageOptions: {
+      parserOptions: {
+        project: ['./packages/config/tests/tsconfig.json'],
+      },
+    },
+  },
+  {
+    // Not a declared dependency: `@netlify/testing` depends on `@netlify/config`.
+    files: ['packages/config/tests/**/*.ts'],
+    rules: {
+      'n/no-extraneous-import': ['error', { allowModules: ['@netlify/testing'] }],
     },
   },
 
@@ -77,7 +91,7 @@ export default tseslint.config(
   // TODO(jg): remove once eslint-plugin-n can handle
   // (or be configured to handle) package exports
   {
-    files: ['packages/build/tests/**/*.ts'],
+    files: ['packages/build/tests/**/*.ts', 'packages/config/tests/**/*.ts'],
     rules: {
       'n/no-missing-import': 'off',
     },
@@ -139,5 +153,36 @@ export default tseslint.config(
     },
   },
 
-  temporarySuppressions,
+  {
+    rules: {
+      // Projects are currently making use of both `interface` and `type`
+      '@typescript-eslint/consistent-type-definitions': 'off',
+
+      // The Fetch API was technically marked stable in node 21
+      'n/no-unsupported-features/node-builtins': [
+        'error',
+        {
+          ignores: ['FormData', 'Headers', 'ReadableStream', 'Response', 'Request', 'fetch'],
+        },
+      ],
+
+      // Silencing false positives
+      'import/no-unresolved': ['off'],
+    },
+  },
+  {
+    files: ['packages/config/src/log/theme.js'],
+    rules: {
+      // util.styleText exists in 22.12.0 and works fine, it was only
+      // marked stable in 22.13.0
+      'n/no-unsupported-features/node-builtins': ['error', { ignores: ['util.styleText'] }],
+    },
+  },
+  {
+    // Not `bin` entries themselves (each package's bin.js imports them), but they keep their shebangs
+    files: ['**/bin.{js,ts}', 'packages/config/src/bin/main.{js,ts}'],
+    rules: {
+      'n/hashbang': 'off',
+    },
+  },
 )

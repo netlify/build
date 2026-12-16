@@ -2,13 +2,13 @@ import { rm } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 import { getBlobsDirs } from '../../utils/blobs.js'
-import { FRAMEWORKS_API_PATH } from '../../utils/frameworks_api.js'
+import { FRAMEWORKS_API_VERSION_DIRECTORIES } from '../../utils/frameworks_api.js'
 import { CoreStep, CoreStepFunction } from '../types.js'
 
 const coreStep: CoreStepFunction = async ({ buildDir, constants, packagePath }) => {
   const paths = [
     ...getBlobsDirs(buildDir, packagePath),
-    resolve(buildDir, packagePath || '', FRAMEWORKS_API_PATH),
+    ...FRAMEWORKS_API_VERSION_DIRECTORIES.map((directory) => resolve(buildDir, packagePath ?? '', directory)),
     constants.DB_MIGRATIONS_DIST ? resolve(buildDir, constants.DB_MIGRATIONS_DIST) : undefined,
   ].filter((path): path is string => Boolean(path))
 
