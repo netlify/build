@@ -16,7 +16,7 @@ import { FRAMEWORKS_API_FUNCTIONS_PATH } from '../../utils/frameworks_api.js'
 import type { CoreStepFunction } from '../types.js'
 
 import { getZipError } from './error.js'
-import { getServerEntry, SERVER_DIRECTORY, useServerAsFunction, writeServerShim } from './server_entry.js'
+import { getServerEntry, hasServerDirectory, useServerAsFunction, writeServerShim } from './server_entry.js'
 import { getUserAndInternalFunctions, validateFunctionsSrc } from './utils.js'
 import { getZisiParameters } from './zisi.js'
 
@@ -165,7 +165,9 @@ const coreStep: CoreStepFunction = async function ({
   }
 
   const generatedFunctions = getGeneratedFunctions(returnValues)
-  const serverEntry = useServerAsFunction(featureFlags) ? await getServerEntry({ buildDir, packagePath }) : undefined
+  const serverEntry = useServerAsFunction(featureFlags)
+    ? await getServerEntry({ buildDir, featureFlags, packagePath })
+    : undefined
 
   if (serverEntry) {
     log(logs, `Netlify Server detected at ${serverEntry.relativeEntryPath}`)
@@ -240,7 +242,7 @@ const hasFunctionsDirectories = async function ({
   packagePath,
   returnValues,
 }) {
-  if (useServerAsFunction(featureFlags) && (await pathExists(resolve(buildDir, packagePath || '', SERVER_DIRECTORY)))) {
+  if (useServerAsFunction(featureFlags) && (await hasServerDirectory({ buildDir, featureFlags, packagePath }))) {
     return true
   }
 
