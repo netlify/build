@@ -161,7 +161,7 @@ const zipFunction: ZipFunction = async function ({
   // We do this only if we're not building from source, as otherwise the build
   // step already handled that.
   if (!isSource) {
-    await cp(binary.path, destPath)
+    await cp(binary.path, destPath, { dereference: true })
   }
 
   return {

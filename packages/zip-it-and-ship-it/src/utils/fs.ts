@@ -44,14 +44,6 @@ export const cachedReadFile = (cache: FileCache, path: string): Promise<string> 
 export const getPathWithExtension = (path: string, extension: string) =>
   format({ ...parse(path), base: undefined, ext: extension })
 
-export const safeUnlink = async (path: string) => {
-  try {
-    await fs.unlink(path)
-  } catch {
-    // no-op
-  }
-}
-
 // Takes a list of absolute paths and returns an array containing all the
 // filenames within those directories, if at least one of the directories
 // exists.

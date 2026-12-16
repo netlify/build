@@ -59,7 +59,7 @@ const processArchive = async ({ cache, path }: { cache: RuntimeCache; path: stri
 const zipFunction: ZipFunction = async function ({ config, destFolder, filename, srcPath, isInternal }) {
   const destPath = `${destFolder}/${filename}`
 
-  await cp(srcPath, destPath)
+  await cp(srcPath, destPath, { dereference: true })
 
   return {
     config,

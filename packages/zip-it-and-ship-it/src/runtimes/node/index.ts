@@ -65,7 +65,7 @@ const zipFunction: ZipFunction = async function ({
   if (extension === '.zip') {
     const destPath = join(destFolder, filename)
 
-    await cp(srcPath, destPath)
+    await cp(srcPath, destPath, { dereference: true })
 
     return { config, path: destPath, entryFilename: '' }
   }
