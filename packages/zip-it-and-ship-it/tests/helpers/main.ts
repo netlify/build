@@ -20,6 +20,20 @@ export const BINARY_PATH = fileURLToPath(new URL('../../dist/bin.js', import.met
 
 const keepTempDirs = env.ZISI_KEEP_TEMP_DIRS !== undefined
 
+// Types for the custom matchers registered in `./vitest_setup.ts`. They are declared here because test files import
+// this module, which is what brings the augmentation into scope for them.
+interface CustomMatchers {
+  toPathExist(): Promise<void>
+}
+
+declare module 'vitest' {
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  interface Assertion extends CustomMatchers {}
+
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  interface AsymmetricMatchersContaining extends CustomMatchers {}
+}
+
 interface ZipOptions {
   length?: number
   fixtureDir?: string
@@ -60,8 +74,7 @@ export const zipNode = async function (fixture: MixedPaths, zipOptions: ZipOptio
   return { files: files as TestFunctionResult[], tmpDir }
 }
 
-export const getBundlerNameFromOptions = ({ config = {} }: { config?: Config }) =>
-  config['*'] && config['*'].nodeBundler
+export const getBundlerNameFromOptions = ({ config = {} }: { config?: Config }) => config['*']?.nodeBundler
 
 export const zipFixture = async function (
   fixture: MixedPaths,

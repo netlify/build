@@ -52,18 +52,6 @@ const getZipChecksum = async function (opts: ZipFunctionsOptions) {
   return computeSha1(path)
 }
 
-interface CustomMatchers {
-  toPathExist(): Promise<void>
-}
-
-declare module 'vitest' {
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-  interface Assertion extends CustomMatchers {}
-
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-  interface AsymmetricMatchersContaining extends CustomMatchers {}
-}
-
 describe('zip-it-and-ship-it', () => {
   afterEach(() => {
     vi.resetAllMocks()
@@ -2321,7 +2309,9 @@ describe('zip-it-and-ship-it', () => {
       })
       const { files } = await zipNode(fixtureName, { opts })
 
-      files.every((file) => expect(file.schedule).toBe(schedule))
+      files.every((file) => {
+        expect(file.schedule).toBe(schedule)
+      })
 
       const manifest = JSON.parse(await readFile(manifestPath, 'utf-8'))
 

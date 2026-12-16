@@ -2,6 +2,7 @@ import { expect } from 'vitest'
 
 import { pathExists } from '../../src/utils/fs.js'
 
+// The matcher types live in `./main.ts`, which every test using them imports.
 expect.extend({
   async toPathExist(received) {
     const { isNot } = this
