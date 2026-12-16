@@ -101,7 +101,7 @@ test('Check --config for toml', async () => {
 })
 
 // This test is too slow in local development
-if (process.env.CI) {
+if (process.env['CI']) {
   test('Handles big outputs', async () => {
     const fixturesDir = normalize(`${fileURLToPath(import.meta.url)}/../fixtures`)
     const bigNetlify = `${fixturesDir}/big/netlify.toml`
