@@ -325,7 +325,7 @@ const getFullConfig = async function ({
   logs,
   featureFlags,
 }) {
-  const configPath = await getConfigPath({ configOpt, cwd, repositoryRoot, packagePath, configBase })
+  const configPath = getConfigPath({ configOpt, cwd, repositoryRoot, packagePath, configBase })
   try {
     const config = await parseConfig(configPath)
     const configA = mergeAndNormalizeConfig({ config, defaultConfig, inlineConfig, context, branch, logs, packagePath })

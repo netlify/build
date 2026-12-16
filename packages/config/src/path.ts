@@ -13,7 +13,7 @@ const FILENAME = 'netlify.toml'
  * - a `netlify.*` file in the `repositoryRoot`
  * - a `netlify.*` file in the current directory or any parent
  */
-export const getConfigPath = async function ({
+export const getConfigPath = function ({
   configOpt,
   cwd,
   repositoryRoot,
@@ -22,7 +22,7 @@ export const getConfigPath = async function ({
 }: {
   cwd: string
   repositoryRoot: string
-  configBase
+  configBase?: string
   configOpt?: string
   packagePath?: string
 }) {
@@ -58,7 +58,8 @@ const searchBaseConfigFile = function (repoRoot: string, base?: string, packageP
     return
   }
 
-  const cwd = join(base ? base : repoRoot, packagePath || '')
+  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+  const cwd = join(base ?? repoRoot, packagePath || '')
   return searchConfigFile(cwd)
 }
 /**
