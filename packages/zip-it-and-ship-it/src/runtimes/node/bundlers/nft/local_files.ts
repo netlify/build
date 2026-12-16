@@ -13,11 +13,16 @@ export interface LocalFile {
   // relative path. These are the imports we can rewrite.
   imports: Import[]
 
-  // The file's source, without its types if it's a TypeScript file.
+  // The file's source. A TypeScript file has no types here, and none of the
+  // imports and exports that the TypeScript compiler would drop.
   source: string
 
   // The file's static imports and exports, relative or not.
   staticImports: Import[]
+
+  // The names of the exports we dropped because they export a type, like
+  // `Greeting` for `interface Greeting {}` and `export { Greeting }`.
+  typeExports: Set<string>
 
   // The file's original source, if it's a TypeScript file.
   typeScriptSource?: string

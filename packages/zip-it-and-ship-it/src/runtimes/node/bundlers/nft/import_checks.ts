@@ -231,9 +231,8 @@ const getExports = (source: string) => {
 }
 
 /**
- * Fails the build when a file imports a type without the `type` keyword, like
- * `import { Greeting } from './types.ts'` for an interface. The TypeScript
- * compiler removes that import, but we don't, so Node.js would fail to load it.
+ * Fails the build when a file re-exports a type without the `type` keyword,
+ * like `export { Greeting } from './types.ts'` for an interface.
  *
  * We start with the exports that `es-module-lexer` found. It's fast, but it can
  * leave out names the file does export, like `b` in `export const a = 1, b = 2`.
@@ -274,19 +273,23 @@ export const checkTypeImports = ({
           continue
         }
 
-        if (!parsedExports.has(targetPath)) {
-          parsedExports.set(targetPath, getExports(target.typeScriptSource))
-        }
+        // The file exported the name with `export { name }`, and we dropped that
+        // export because the name is a type.
+        if (!target.typeExports.has(importedName)) {
+          if (!parsedExports.has(targetPath)) {
+            parsedExports.set(targetPath, getExports(target.typeScriptSource))
+          }
 
-        const exports = parsedExports.get(targetPath)
+          const exports = parsedExports.get(targetPath)
 
-        if (
-          exports === undefined ||
-          exports.hasStarExport ||
-          exports.values.has(importedName) ||
-          !exports.types.has(importedName)
-        ) {
-          continue
+          if (
+            exports === undefined ||
+            exports.hasStarExport ||
+            exports.values.has(importedName) ||
+            !exports.types.has(importedName)
+          ) {
+            continue
+          }
         }
 
         const keyword = statement.startsWith('export') ? 'export' : 'import'

@@ -19,6 +19,7 @@ import {
   type ResolvedImports,
   TS_EXTENSIONS,
 } from './local_files.js'
+import { stripTypeOnlyImportsExports } from './import_export_stripping.js'
 
 /**
  * Resolves an import with `resolve`. When a relative import ends in a
@@ -136,7 +137,11 @@ export const readSource = async ({
     return { tracedSource: source }
   }
 
-  const tracedSource = isTypeScript ? stripTypes({ name, path, source }) : source
+  // The TypeScript compiler drops the imports and exports of types, even the
+  // ones without the `type` keyword. Stripping keeps those, so we drop them.
+  const { source: tracedSource, typeExports } = isTypeScript
+    ? stripTypeOnlyImportsExports({ source: stripTypes({ name, path, source }), typeScriptSource: source })
+    : { source, typeExports: new Set<string>() }
 
   await init
 
@@ -161,6 +166,7 @@ export const readSource = async ({
       imports,
       source: tracedSource,
       staticImports,
+      typeExports,
       typeScriptSource: isTypeScript ? source : undefined,
       valueExports: new Set(exports.map(({ n: exportName }) => exportName)),
     },

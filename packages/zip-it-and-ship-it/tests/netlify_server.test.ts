@@ -1378,36 +1378,170 @@ export default { fetch: (): Response => Response.json({ word }) }
     expect(await runServer(extractDir)).toEqual({ body: { word: 'hello' }, strippedAtRuntime: false })
   })
 
-  test.skipIf(!canStripTypes)('Fails the build when a file imports a type without the type keyword', async () => {
+  test.skipIf(!canStripTypes)(
+    'Drops an import that is only used as a type, like the TypeScript compiler does',
+    async () => {
+      const interfaceSource = 'export interface Greeting {\n  message: string\n}\n'
+      const cases = [
+        { index: "import { Greeting } from './types.ts'\n", types: interfaceSource },
+        { index: "import Greeting from './types.ts'\n", types: 'export default interface Greeting {\n  message: string\n}\n' },
+        {
+          index: "import { Greeting } from '#types'\n",
+          packageJson: '{"type":"module","imports":{"#types":"./netlify/server/types.ts"}}',
+          types: interfaceSource,
+        },
+        // The package has no `Greeting` export, as if it only had it in its types.
+        { index: "import { Greeting } from 'shout'\n" },
+        // Nothing can load this file, so the import has to go.
+        { index: "import { type Greeting } from './missing.d.ts'\n" },
+      ]
+
+      for (const { index, packageJson = '{"type":"module"}', types } of cases) {
+        const tmpDir = await writeServer({
+          'package.json': packageJson,
+          'netlify/server/index.ts': `${index}const greeting: Greeting = { message: 'hi' }
+
+export default { fetch: (): Response => Response.json(greeting) }
+`,
+          'node_modules/shout/index.js': 'export const shout = (text) => text.toUpperCase()\n',
+          'node_modules/shout/package.json': '{"name":"shout","type":"module","main":"index.js"}',
+          ...(types === undefined ? {} : { 'netlify/server/types.ts': types }),
+        })
+        const { path } = await zipUnbundled(tmpDir, 'index.ts')
+        const extractDir = await extractArchive(tmpDir, path)
+
+        // We don't ship a file that's only imported for its types.
+        expect(await readdir(join(extractDir, 'netlify', 'server'))).toEqual(['index.js'])
+        expect(await runServer(extractDir)).toEqual({ body: { message: 'hi' }, strippedAtRuntime: false })
+      }
+    },
+  )
+
+  test.skipIf(!canStripTypes)('Keeps the names an import uses as values and drops the others', async () => {
+    const index = `import greet, {
+  Greeting,
+  punctuation,
+  Tone,
+} from './greeting.ts'
+import * as unused from './greeting.ts'
+import './setup.ts'
+
+const greeting: Greeting = { message: greet('hi') + punctuation + globalThis.suffix }
+const tones: { Tone: Tone } = { Tone: 'warm' }
+
+export default { fetch: (): Response => Response.json({ ...greeting, tone: tones.Tone }) }
+`
+    const tmpDir = await writeServer({
+      'package.json': '{"type":"module"}',
+      'netlify/server/index.ts': index,
+      'netlify/server/greeting.ts': `export interface Greeting {
+  message: string
+}
+export type Tone = 'warm'
+export const punctuation = '!'
+export default (text: string) => text.toUpperCase()
+`,
+      'netlify/server/setup.ts': "globalThis.suffix = '?'\n",
+    })
+    const { path } = await zipUnbundled(tmpDir, 'index.ts')
+    const extractDir = await extractArchive(tmpDir, path)
+    const entry = await readFile(join(extractDir, 'netlify', 'server', 'index.js'), 'utf-8')
+
+    expect(entry).toContain("import greet, { punctuation } from")
+    expect(entry).not.toContain('unused')
+    expect(entry).toContain("import './setup.js'")
+
+    // Every line stays where it was.
+    expect(entry.split('\n')).toHaveLength(index.split('\n').length)
+    expect(entry.split('\n').indexOf("import './setup.js'")).toBe(index.split('\n').indexOf("import './setup.ts'"))
+    expect(await runServer(extractDir)).toEqual({ body: { message: 'HI!?', tone: 'warm' }, strippedAtRuntime: false })
+  })
+
+  test.skipIf(!canStripTypes)('Drops the export of a type the file declares or imports', async () => {
+    const tmpDir = await writeServer({
+      'package.json': '{"type":"module"}',
+      'netlify/server/index.ts': `import { greeting } from './greeting.ts'
+import * as tone from './tone.ts'
+import * as empty from './empty.ts'
+
+export default {
+  fetch: (): Response => Response.json({ empty: Object.keys(empty), greeting, tone: Object.keys(tone) }),
+}
+`,
+      'netlify/server/greeting.ts': `import type { Tone } from './tone.ts'
+
+interface Greeting {
+  message: string
+}
+type Options = { tone: Tone }
+const greeting: Greeting = { message: 'hi' }
+
+export { Greeting, greeting, Options as GreetingOptions, Tone }
+`,
+      'netlify/server/tone.ts': "type Tone = 'warm'\nexport default Tone\n",
+      'netlify/server/empty.ts': 'interface Empty {}\nexport { Empty }\n',
+    })
+    const { path } = await zipUnbundled(tmpDir, 'index.ts')
+
+    expect(await runServer(await extractArchive(tmpDir, path))).toEqual({
+      body: { empty: [], greeting: { message: 'hi' }, tone: [] },
+      strippedAtRuntime: false,
+    })
+  })
+
+  test.skipIf(!canStripTypes)('Keeps the export of a name that is both a type and a value', async () => {
+    const tmpDir = await writeServer({
+      'package.json': '{"type":"module"}',
+      'netlify/server/index.ts': `import { Tone } from './tone.ts'
+
+export default { fetch: (): Response => Response.json({ tone: Tone.warm }) }
+`,
+      'netlify/server/tone.ts': "type Tone = 'warm'\nconst Tone = { warm: 'warm' } as const\nexport { Tone }\n",
+    })
+    const { path } = await zipUnbundled(tmpDir, 'index.ts')
+
+    expect(await runServer(await extractArchive(tmpDir, path))).toEqual({
+      body: { tone: 'warm' },
+      strippedAtRuntime: false,
+    })
+  })
+
+  test.skipIf(!canStripTypes)('Fails the build when a file re-exports a type without the type keyword', async () => {
     const interfaceSource = 'export interface Greeting {\n  message: string\n}\n'
     const cases = [
-      {
-        index: "import { Greeting } from './types.ts'\nexport const greeting: Greeting = { message: 'hi' }\n",
-        message: "'Greeting' is a type exported by './types.ts', so INDEX must import it with the `type` keyword",
-        types: interfaceSource,
-      },
       {
         index: "export { Greeting } from './types.ts'\n",
         message: "'Greeting' is a type exported by './types.ts', so INDEX must export it with the `type` keyword",
         types: interfaceSource,
       },
       {
-        index: "import Greeting from './types.ts'\nexport const greeting: Greeting = { message: 'hi' }\n",
-        message: "The default export of './types.ts' is a type, so INDEX must import it with the `type` keyword",
+        index: "import { Greeting } from './types.ts'\nexport { Greeting }\n",
+        message: "'Greeting' is a type exported by './types.ts', so INDEX must import it with the `type` keyword",
+        types: interfaceSource,
+      },
+      {
+        index: "export { default } from './types.ts'\n",
+        message: "The default export of './types.ts' is a type, so INDEX must export it with the `type` keyword",
         types: 'export default interface Greeting {\n  message: string\n}\n',
       },
       {
-        index: "import { Greeting } from '#types'\nexport const greeting: Greeting = { message: 'hi' }\n",
-        message: "'Greeting' is a type exported by '#types', so INDEX must import it with the `type` keyword",
+        index: "export { Greeting } from '#types'\n",
+        message: "'Greeting' is a type exported by '#types', so INDEX must export it with the `type` keyword",
         packageJson: '{"type":"module","imports":{"#types":"./netlify/server/types.ts"}}',
         types: interfaceSource,
+      },
+      // The file exports the type with `export { Greeting }`, which we drop.
+      {
+        index: "export { Greeting } from './types.ts'\n",
+        message: "'Greeting' is a type exported by './types.ts', so INDEX must export it with the `type` keyword",
+        types: 'interface Greeting {\n  message: string\n}\nexport { Greeting }\n',
       },
     ]
 
     for (const { index, message, packageJson = '{"type":"module"}', types } of cases) {
       const tmpDir = await writeServer({
         'package.json': packageJson,
-        'netlify/server/index.ts': `${index}export default {}\n`,
+        'netlify/server/index.ts': `${index}export const fetch = () => new Response()\n`,
         'netlify/server/types.ts': types,
       })
 
