@@ -105,6 +105,15 @@
   * dependencies
     * @netlify/config bumped from ^20.8.0 to ^20.8.1
 
+## [37.11.1](https://github.com/netlify/build/compare/build-v37.11.0...build-v37.11.1) (2026-12-17)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/config bumped from ^25.9.0 to ^25.9.1
+
 ## [37.11.0](https://github.com/netlify/build/compare/build-v37.10.2...build-v37.11.0) (2026-12-10)
 
 
