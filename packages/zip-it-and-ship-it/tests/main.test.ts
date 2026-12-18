@@ -1,6 +1,7 @@
-import { cp, mkdir, readFile, rm, symlink, writeFile } from 'fs/promises'
+import { cp, mkdir, readFile, realpath, rm, symlink, writeFile } from 'fs/promises'
 import { dirname, isAbsolute, join, resolve } from 'path'
-import { arch, version as nodeVersion, platform } from 'process'
+import { arch, execPath, version as nodeVersion, platform } from 'process'
+import { pathToFileURL } from 'url'
 
 import decompress from 'decompress'
 import merge from 'deepmerge'
@@ -474,6 +475,64 @@ describe('zip-it-and-ship-it', () => {
       )
 
       expect(functionsAreESM.every(Boolean)).toBe(true)
+    },
+  )
+
+  testMany(
+    'Runs a native ESM function that declares the CommonJS globals itself',
+    ['bundler_default', 'bundler_nft', 'bundler_esbuild'],
+    async (options) => {
+      const fixtureName = 'node-esm-cjs-globals'
+      const opts = merge(options, {
+        basePath: join(FIXTURES_DIR, fixtureName),
+        featureFlags: { zisi_pure_esm: true },
+      })
+      const { files } = await zipFixture(fixtureName, { opts })
+
+      const [{ unzipPath }] = await unzipFiles(files)
+      const func = await importFunctionFile<{
+        handler: () => { dirname: string; filename: string; requiredJoin: string }
+      }>(join(unzipPath, 'func.js'))
+      const result = func.handler()
+
+      // Node resolves the module's own URL, but the temporary directory can be
+      // a Windows 8.3 short name.
+      const resolvedPath = await realpath(unzipPath)
+
+      expect(result.filename).toBe(join(resolvedPath, 'func.js'))
+      expect(result.dirname).toBe(resolvedPath)
+      expect(result.requiredJoin).toBe('function')
+    },
+  )
+
+  // Only the esbuild bundler gives a V1 function the CommonJS globals. We run
+  // it in its own Node process, since Vitest may define those globals itself.
+  testMany(
+    'Gives a native ESM function the CommonJS globals it uses without declaring them',
+    ['bundler_esbuild'],
+    async (options) => {
+      const fixtureName = 'node-esm-cjs-globals-undeclared'
+      const opts = merge(options, {
+        basePath: join(FIXTURES_DIR, fixtureName),
+        featureFlags: { zisi_pure_esm: true },
+      })
+      const { files } = await zipFixture(fixtureName, { opts })
+
+      const [{ unzipPath }] = await unzipFiles(files)
+      const functionFile = join(unzipPath, 'func.js')
+      const { stdout } = await execa(execPath, [
+        '--input-type=module',
+        '--eval',
+        `const { handler } = await import(${JSON.stringify(pathToFileURL(functionFile).href)})
+console.log(JSON.stringify(handler()))`,
+      ])
+      const result = JSON.parse(stdout) as { dirname: string; filename: string; requiredJoin: string }
+
+      // We resolve both sides, because whether Node reports a Windows 8.3 short
+      // name depends on how the module was loaded.
+      expect(await realpath(result.filename)).toBe(await realpath(functionFile))
+      expect(await realpath(result.dirname)).toBe(await realpath(unzipPath))
+      expect(result.requiredJoin).toBe('function')
     },
   )
 

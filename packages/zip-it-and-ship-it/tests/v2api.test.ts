@@ -1,9 +1,11 @@
-import { readFile } from 'fs/promises'
-import { join, resolve } from 'path'
-import { platform } from 'process'
+import { readFile, realpath } from 'fs/promises'
+import { basename, dirname, join, resolve } from 'path'
+import { execPath, platform } from 'process'
+import { pathToFileURL } from 'url'
 
 import { getPath as getBootstrapPath } from '@netlify/serverless-functions-api'
 import merge from 'deepmerge'
+import { execa } from 'execa'
 import glob from 'fast-glob'
 import { pathExists } from 'path-exists'
 import { dir as getTmpDir } from 'tmp-promise'
@@ -48,6 +50,63 @@ describe('V2 functions API', () => {
       expect(body).toBe('<h1>Hello world</h1>')
       expect(multiValueHeaders['content-type']).toEqual(['text/html'])
       expect(statusCode).toBe(200)
+    },
+  )
+
+  testMany(
+    'Runs a function that declares the CommonJS globals itself',
+    ['bundler_default', 'bundler_esbuild', 'bundler_nft'],
+    async (options) => {
+      const { files } = await zipFixture('v2-api-cjs-globals', {
+        fixtureDir: FIXTURES_ESM_DIR,
+        opts: options,
+      })
+
+      const unzippedFunctions = await unzipFiles(files)
+
+      const func = await importFunctionFile<unknown>(`${unzippedFunctions[0].unzipPath}/${files[0].entryFilename}`)
+      const { body: bodyStream, statusCode } = await invokeLambda(func)
+      const body = JSON.parse(await readAsBuffer(bodyStream)) as {
+        dirname: string
+        filename: string
+        requiredJoin: string
+      }
+
+      expect(statusCode).toBe(200)
+      expect(basename(body.filename)).toBe('function.mjs')
+      expect(body.dirname).toBe(dirname(body.filename))
+      expect(body.requiredJoin).toBe('function')
+    },
+  )
+
+  // We run this in its own Node process. Vitest's module runner defines
+  // `__filename` and `__dirname` itself, which would hide a missing mapping.
+  testMany(
+    'Gives a function the CommonJS globals it uses without declaring them',
+    ['bundler_default', 'bundler_esbuild', 'bundler_nft'],
+    async (options) => {
+      const { files } = await zipFixture('v2-api-cjs-globals-undeclared', {
+        fixtureDir: FIXTURES_ESM_DIR,
+        opts: options,
+      })
+
+      const [{ unzipPath }] = await unzipFiles(files)
+      const functionFile = join(unzipPath, 'function.mjs')
+      const { stdout } = await execa(execPath, [
+        '--input-type=module',
+        '--eval',
+        `const { default: handler } = await import(${JSON.stringify(pathToFileURL(functionFile).href)})
+const response = await handler()
+console.log(JSON.stringify({ status: response.status, ...(await response.json()) }))`,
+      ])
+      const body = JSON.parse(stdout) as { dirname: string; filename: string; requiredJoin: string; status: number }
+
+      // We resolve both sides, because whether Node reports a Windows 8.3 short
+      // name depends on how the module was loaded.
+      expect(body.status).toBe(200)
+      expect(await realpath(body.filename)).toBe(await realpath(functionFile))
+      expect(await realpath(body.dirname)).toBe(await realpath(unzipPath))
+      expect(body.requiredJoin).toBe('function')
     },
   )
 
