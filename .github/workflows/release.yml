@@ -3,8 +3,8 @@ on:
   push:
     branches:
       - main
-  # Manual retry for failed publishes: `lerna publish from-package` is idempotent,
-  # so it only publishes versions missing from the registry.
+  # Manual retry for failed publishes: the publish step is idempotent, so it only
+  # publishes versions missing from the registry.
   workflow_dispatch: {}
 
 permissions: {}
@@ -52,6 +52,18 @@ jobs:
       - name: Build workspaces
         run: npm run build
       - name: Publish packages
-        run: npx lerna publish from-package --yes --no-private
+        run: |
+          for dir in packages/*/; do
+            if jq -e '.private == true' "${dir}package.json" > /dev/null; then
+              continue
+            fi
+            spec=$(jq -r '"\(.name)@\(.version)"' "${dir}package.json")
+            if [ -n "$(npm view "$spec" version 2>/dev/null)" ]; then
+              echo "Skipping $spec (already published)"
+              continue
+            fi
+            echo "Publishing $spec"
+            npm publish "./$dir"
+          done
         env:
           NPM_CONFIG_PROVENANCE: true
