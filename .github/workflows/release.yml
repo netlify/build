@@ -52,18 +52,6 @@ jobs:
       - name: Build workspaces
         run: npm run build
       - name: Publish packages
-        run: |
-          for dir in packages/*/; do
-            if jq -e '.private == true' "${dir}package.json" > /dev/null; then
-              continue
-            fi
-            spec=$(jq -r '"\(.name)@\(.version)"' "${dir}package.json")
-            if [ -n "$(npm view "$spec" version 2>/dev/null)" ]; then
-              echo "Skipping $spec (already published)"
-              continue
-            fi
-            echo "Publishing $spec"
-            npm publish "./$dir"
-          done
+        run: npx nx release publish
         env:
           NPM_CONFIG_PROVENANCE: true
