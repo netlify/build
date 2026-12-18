@@ -1,6 +1,6 @@
+import { copyFile } from 'fs/promises'
 import { dirname, extname, join } from 'path'
 
-import { copyFile } from 'copy-file'
 import { type Span, trace } from '@opentelemetry/api'
 import { wrapTracer } from '@opentelemetry/api/experimental'
 
