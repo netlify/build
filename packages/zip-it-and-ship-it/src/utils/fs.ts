@@ -44,6 +44,16 @@ export const cachedReadFile = (cache: FileCache, path: string): Promise<string> 
 export const getPathWithExtension = (path: string, extension: string) =>
   format({ ...parse(path), base: undefined, ext: extension })
 
+// Returns whether the path is a file, following symlinks. A missing path is not
+// a file.
+export const isFile = async (path: string) => {
+  try {
+    return (await fs.stat(path)).isFile()
+  } catch {
+    return false
+  }
+}
+
 export const safeUnlink = async (path: string) => {
   try {
     await fs.unlink(path)

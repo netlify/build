@@ -1,5 +1,7 @@
-import { mkdir, readdir, readFile, writeFile } from 'fs/promises'
+import { mkdir, readdir, readFile, realpath, symlink, writeFile } from 'fs/promises'
+import nodeModule from 'module'
 import { dirname, join } from 'path'
+import { execPath, platform } from 'process'
 
 import { execa } from 'execa'
 import { dir as getTmpDir } from 'tmp-promise'
@@ -1057,5 +1059,529 @@ export const config = { size: 'small' }
     expect((error as Error).message).toMatch(
       /^Netlify Server has a configuration error in the \[server\] block on 'size': /,
     )
+  })
+})
+
+describe('Netlify Server without bundling', () => {
+  const ESM_FIXTURE = join(FIXTURES_DIR, 'netlify-server-unbundled-esm')
+  const TS_FIXTURE = join(FIXTURES_DIR, 'netlify-server-unbundled-ts')
+
+  const extractServer = async (fixture: string, entryFilename: string, unbundled = true) => {
+    const { path: tmpDir } = await getTmpDir({ prefix: 'zip-it-test', unsafeCleanup: true })
+    const result = await zipServer(join(fixture, 'netlify', 'server', entryFilename), join(tmpDir, 'server'), {
+      basePath: fixture,
+      featureFlags: { zisi_server_unbundled: unbundled },
+    })
+    const extractDir = join(tmpDir, 'extracted')
+
+    await mkdir(extractDir, { recursive: true })
+    await execa('tar', ['-xzf', result.path, '-C', extractDir])
+
+    return realpath(extractDir)
+  }
+
+  // Runs in a Node.js process of its own, since Vitest defines `__filename` and
+  // `__dirname` itself, and compiles TypeScript files itself.
+  const runServer = async (extractDir: string) => {
+    const { stdout } = await execa(execPath, [
+      '--input-type=module',
+      '--eval',
+      `import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+const { func } = await import(pathToFileURL(join(${JSON.stringify(extractDir)}, '___netlify-entry-point.mjs')).href)
+const response = await func.default.fetch()
+const strippedAtRuntime = process.moduleLoadList.some((name) => name.includes('amaro'))
+console.log(JSON.stringify({ body: await response.json(), strippedAtRuntime }))`,
+    ])
+
+    return JSON.parse(stdout) as { body: Record<string, unknown>; strippedAtRuntime: boolean }
+  }
+
+  const fetchFromServer = async (extractDir: string) => (await runServer(extractDir)).body
+
+  const readMarker = async (extractDir: string) =>
+    JSON.parse(await readFile(join(extractDir, '___netlify-server.json'), 'utf-8')) as Record<string, unknown>
+
+  // Stripping at build time needs Node.js 22.13.0.
+  const canStripTypes = 'stripTypeScriptTypes' in nodeModule
+
+  // Running a TypeScript file that keeps its name needs Node.js to strip it.
+  // eslint-disable-next-line n/no-unsupported-features/node-builtins
+  const canRunTypeScript = canStripTypes && Boolean(process.features.typescript)
+
+  const extractArchive = async (tmpDir: string, path: string) => {
+    const extractDir = join(tmpDir, 'extracted')
+
+    await mkdir(extractDir)
+    await execa('tar', ['-xzf', path, '-C', extractDir])
+
+    return realpath(extractDir)
+  }
+
+  const writeServer = async (files: Record<string, string>) => {
+    const { path: tmpDir } = await getTmpDir({ prefix: 'zip-it-test', unsafeCleanup: true })
+
+    for (const [path, contents] of Object.entries(files)) {
+      await mkdir(dirname(join(tmpDir, path)), { recursive: true })
+      await writeFile(join(tmpDir, path), contents)
+    }
+
+    return tmpDir
+  }
+
+  const zipUnbundled = (tmpDir: string, entry: string) =>
+    zipServer(join(tmpDir, 'netlify', 'server', entry), join(tmpDir, 'out'), {
+      basePath: tmpDir,
+      featureFlags: { zisi_server_unbundled: true },
+    })
+
+  test('Ships the files of an ESM server as they are and runs each one from its own path', async () => {
+    const extractDir = await extractServer(ESM_FIXTURE, 'index.js')
+    const serverFile = join(extractDir, 'netlify', 'server', 'index.js')
+
+    expect(await readFile(join(extractDir, '___netlify-entry-point.mjs'), 'utf-8')).toContain(
+      "export * as func from './netlify/server/index.js'",
+    )
+
+    for (const path of ['index.js', 'utils/seed.js', 'utils/seed.json']) {
+      expect(await readFile(join(extractDir, 'netlify', 'server', path), 'utf-8')).toBe(
+        await readFile(join(ESM_FIXTURE, 'netlify', 'server', path), 'utf-8'),
+      )
+    }
+
+    expect(await readMarker(extractDir)).toEqual({})
+    expect(await fetchFromServer(extractDir)).toEqual({
+      filename: serverFile,
+      dirname: dirname(serverFile),
+      requiredJoin: 'function',
+      seed: { from: 'utils' },
+    })
+  })
+
+  test('Keeps a server that includes no other file at its path under the base path', async () => {
+    const extractDir = await extractServer(FIXTURE, 'index.js')
+
+    expect(await readFile(join(extractDir, '___netlify-entry-point.mjs'), 'utf-8')).toContain(
+      "export * as func from './netlify/server/index.js'",
+    )
+  })
+
+  test.skipIf(!canStripTypes)(
+    'Ships each TypeScript file of a server as a JavaScript file in the same directory, without its types',
+    async () => {
+      const extractDir = await extractServer(TS_FIXTURE, 'index.ts')
+      const serverDir = join(extractDir, 'netlify', 'server')
+      const serverFiles = (await readdir(serverDir)).sort()
+      const entry = await readFile(join(serverDir, 'index.js'), 'utf-8')
+      const original = await readFile(join(TS_FIXTURE, 'netlify', 'server', 'index.ts'), 'utf-8')
+
+      expect(await readFile(join(extractDir, '___netlify-entry-point.mjs'), 'utf-8')).toContain(
+        "export * as func from './netlify/server/index.js'",
+      )
+      expect(serverFiles).toEqual(['greeting.js', 'index.js', 'loader.js', 'punctuation.js', 'suffix.js'])
+      expect(entry).toMatch(/from ["']\.\/greeting\.js["']/)
+      expect(entry).not.toContain('Greeting')
+      expect(await readFile(join(serverDir, 'loader.js'), 'utf-8')).toContain("import('./punctuation.js')")
+      expect(await readFile(join(serverDir, 'punctuation.js'), 'utf-8')).toContain("from './suffix.js'")
+
+      // Types become whitespace and `.ts` becomes `.js`, so every line and
+      // column stays where it was.
+      expect(entry).toHaveLength(original.length)
+      expect(await readFile(join(extractDir, 'node_modules', 'shout', 'index.js'), 'utf-8')).toBe(
+        await readFile(join(TS_FIXTURE, 'node_modules', 'shout', 'index.js'), 'utf-8'),
+      )
+      expect(await readMarker(extractDir)).toEqual({})
+      expect(await runServer(extractDir)).toEqual({ body: { message: 'HELLO SERVER!' }, strippedAtRuntime: false })
+    },
+  )
+
+  test.skipIf(!canStripTypes)('Ships .mts and .cts files as .mjs and .cjs files', async () => {
+    const tmpDir = await writeServer({
+      'package.json': '{}',
+      'netlify/server/index.ts': `import { esm } from './esm.mts'
+import { cjs } from './cjs.cjs'
+import detected from './detected.ts'
+
+export default { fetch: (): Response => Response.json({ cjs, detected: detected.value, esm }) }
+`,
+      'netlify/server/esm.mts': 'export const esm: string = "esm"\n',
+      'netlify/server/cjs.cts': 'const cjs: string = "cjs"\nmodule.exports = { cjs }\n',
+      'netlify/server/detected.ts': 'const value: string = "detected"\nmodule.exports = { value }\n',
+    })
+    const { path } = await zipUnbundled(tmpDir, 'index.ts')
+    const extractDir = await extractArchive(tmpDir, path)
+
+    expect((await readdir(join(extractDir, 'netlify', 'server'))).sort()).toEqual([
+      'cjs.cjs',
+      'detected.js',
+      'esm.mjs',
+      'index.js',
+    ])
+    expect(await runServer(extractDir)).toEqual({
+      body: { cjs: 'cjs', detected: 'detected', esm: 'esm' },
+      strippedAtRuntime: false,
+    })
+  })
+
+  test.skipIf(!canRunTypeScript)('Keeps the name of a TypeScript file that some code loads with require', async () => {
+    const tmpDir = await writeServer({
+      'package.json': '{"type":"module"}',
+      'netlify/server/index.ts': `import { bridged } from './bridge.cjs'
+import { tone } from './tone.cjs'
+
+export default { fetch: (): Response => Response.json({ bridged, tone }) }
+`,
+      'netlify/server/bridge.cjs': "module.exports = { bridged: require('./tone.cts').tone }\n",
+      'netlify/server/tone.cts': "const tone: string = 'warm'\nmodule.exports = { tone }\n",
+    })
+    const { path } = await zipUnbundled(tmpDir, 'index.ts')
+    const extractDir = await extractArchive(tmpDir, path)
+    const serverDir = join(extractDir, 'netlify', 'server')
+
+    expect((await readdir(serverDir)).sort()).toEqual(['bridge.cjs', 'index.js', 'tone.cts'])
+    expect(await readFile(join(serverDir, 'index.js'), 'utf-8')).toContain("from './tone.cts'")
+    expect(await readFile(join(serverDir, 'tone.cts'), 'utf-8')).not.toContain(': string')
+    expect(await runServer(extractDir)).toEqual({ body: { bridged: 'warm', tone: 'warm' }, strippedAtRuntime: true })
+  })
+
+  test.skipIf(!canRunTypeScript)('Keeps the name of a TypeScript file that a package import points to', async () => {
+    const tmpDir = await writeServer({
+      'package.json': '{"type":"module","imports":{"#helper":"./netlify/server/helper.ts"}}',
+      'netlify/server/index.ts': `import { word } from './helper.ts'
+import { viaPackage } from './other.ts'
+
+export default { fetch: (): Response => Response.json({ viaPackage: viaPackage(), word }) }
+`,
+      'netlify/server/other.ts': "import { word } from '#helper'\n\nexport const viaPackage = (): string => word\n",
+      'netlify/server/helper.ts': "export const word: string = 'hello'\n",
+    })
+    const { path } = await zipUnbundled(tmpDir, 'index.ts')
+    const extractDir = await extractArchive(tmpDir, path)
+    const serverDir = join(extractDir, 'netlify', 'server')
+
+    expect((await readdir(serverDir)).sort()).toEqual(['helper.ts', 'index.js', 'other.js'])
+    expect(await readFile(join(serverDir, 'index.js'), 'utf-8')).toContain("from './helper.ts'")
+    expect(await readFile(join(serverDir, 'other.js'), 'utf-8')).toContain("from '#helper'")
+    expect(await runServer(extractDir)).toEqual({
+      body: { viaPackage: 'hello', word: 'hello' },
+      strippedAtRuntime: true,
+    })
+  })
+
+  test.skipIf(!canRunTypeScript)(
+    'Keeps every file a package import resolves to under different conditions',
+    async () => {
+      const tmpDir = await writeServer({
+        'package.json': JSON.stringify({
+          type: 'module',
+          imports: { '#tone': { require: './netlify/server/tone.cts', default: './netlify/server/tone.mts' } },
+        }),
+        'netlify/server/index.ts': `import { load } from './bridge.cjs'
+import './other.ts'
+
+export default { fetch: async (): Promise<Response> => Response.json(await load()) }
+`,
+        'netlify/server/bridge.cjs':
+          "exports.load = async () => ({ imported: (await import('#tone')).tone, required: require('#tone').tone })\n",
+        'netlify/server/other.ts': "import './tone.cts'\n",
+        'netlify/server/tone.cts': "const tone: string = 'warm'\nmodule.exports = { tone }\n",
+        'netlify/server/tone.mts': "export const tone: string = 'cool'\n",
+      })
+      const { path } = await zipUnbundled(tmpDir, 'index.ts')
+      const extractDir = await extractArchive(tmpDir, path)
+      const serverDir = join(extractDir, 'netlify', 'server')
+
+      expect((await readdir(serverDir)).sort()).toEqual(['bridge.cjs', 'index.js', 'other.js', 'tone.cts', 'tone.mts'])
+      expect(await runServer(extractDir)).toEqual({
+        body: { imported: 'cool', required: 'warm' },
+        strippedAtRuntime: true,
+      })
+    },
+  )
+
+  test.skipIf(!canStripTypes)('Renames a TypeScript file that some code requires by its JavaScript name', async () => {
+    const tmpDir = await writeServer({
+      'package.json': '{"type":"module"}',
+      'netlify/server/index.ts': `import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const { word } = require('./util.js')
+
+export default { fetch: (): Response => Response.json({ word }) }
+`,
+      'netlify/server/util.ts': "export const word: string = 'hello'\n",
+    })
+    const { path } = await zipUnbundled(tmpDir, 'index.ts')
+    const extractDir = await extractArchive(tmpDir, path)
+
+    expect((await readdir(join(extractDir, 'netlify', 'server'))).sort()).toEqual(['index.js', 'util.js'])
+    expect(await runServer(extractDir)).toEqual({ body: { word: 'hello' }, strippedAtRuntime: false })
+  })
+
+  test.skipIf(!canStripTypes)('Reads a required path as a file path, not a URL', async () => {
+    const tmpDir = await writeServer({
+      'package.json': '{"type":"module"}',
+      'netlify/server/index.ts': `import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const { word } = require('./100%.js')
+
+export default { fetch: (): Response => Response.json({ word }) }
+`,
+      'netlify/server/100%.ts': "export const word: string = 'hello'\n",
+    })
+    const { path } = await zipUnbundled(tmpDir, 'index.ts')
+    const extractDir = await extractArchive(tmpDir, path)
+
+    expect((await readdir(join(extractDir, 'netlify', 'server'))).sort()).toEqual(['100%.js', 'index.js'])
+    expect(await runServer(extractDir)).toEqual({ body: { word: 'hello' }, strippedAtRuntime: false })
+  })
+
+  test.skipIf(!canRunTypeScript || platform === 'win32')(
+    'Keeps the name of a TypeScript file that an import reaches through a symlink',
+    async () => {
+      const tmpDir = await writeServer({
+        'package.json': '{"type":"module"}',
+        'netlify/server/index.ts': `import { word } from './linked.ts'
+
+export default { fetch: (): Response => Response.json({ word }) }
+`,
+        'netlify/server/impl.ts': "export const word: string = 'hello'\n",
+      })
+
+      await symlink('impl.ts', join(tmpDir, 'netlify', 'server', 'linked.ts'))
+
+      const { path } = await zipUnbundled(tmpDir, 'index.ts')
+      const extractDir = await extractArchive(tmpDir, path)
+      const serverDir = join(extractDir, 'netlify', 'server')
+
+      expect((await readdir(serverDir)).sort()).toEqual(['impl.ts', 'index.js', 'linked.ts'])
+      expect(await readFile(join(serverDir, 'index.js'), 'utf-8')).toContain("from './linked.ts'")
+      expect(await runServer(extractDir)).toEqual({ body: { word: 'hello' }, strippedAtRuntime: true })
+    },
+  )
+
+  test.skipIf(!canStripTypes)('Keeps escaped characters when it rewrites an import', async () => {
+    const tmpDir = await writeServer({
+      'package.json': '{"type":"module"}',
+      'netlify/server/index.ts': `import { word } from './it\\'s.ts'
+
+export default { fetch: (): Response => Response.json({ word }) }
+`,
+      "netlify/server/it's.ts": "export const word: string = 'hello'\n",
+    })
+    const { path } = await zipUnbundled(tmpDir, 'index.ts')
+    const extractDir = await extractArchive(tmpDir, path)
+
+    expect(await readFile(join(extractDir, 'netlify', 'server', 'index.js'), 'utf-8')).toContain("from './it\\'s.js'")
+    expect(await runServer(extractDir)).toEqual({ body: { word: 'hello' }, strippedAtRuntime: false })
+  })
+
+  test.skipIf(!canStripTypes)('Fails the build when a file imports a type without the type keyword', async () => {
+    const interfaceSource = 'export interface Greeting {\n  message: string\n}\n'
+    const cases = [
+      {
+        index: "import { Greeting } from './types.ts'\nexport const greeting: Greeting = { message: 'hi' }\n",
+        message: "'Greeting' is a type exported by './types.ts', so INDEX must import it with the `type` keyword",
+        types: interfaceSource,
+      },
+      {
+        index: "export { Greeting } from './types.ts'\n",
+        message: "'Greeting' is a type exported by './types.ts', so INDEX must export it with the `type` keyword",
+        types: interfaceSource,
+      },
+      {
+        index: "import Greeting from './types.ts'\nexport const greeting: Greeting = { message: 'hi' }\n",
+        message: "The default export of './types.ts' is a type, so INDEX must import it with the `type` keyword",
+        types: 'export default interface Greeting {\n  message: string\n}\n',
+      },
+      {
+        index: "import { Greeting } from '#types'\nexport const greeting: Greeting = { message: 'hi' }\n",
+        message: "'Greeting' is a type exported by '#types', so INDEX must import it with the `type` keyword",
+        packageJson: '{"type":"module","imports":{"#types":"./netlify/server/types.ts"}}',
+        types: interfaceSource,
+      },
+    ]
+
+    for (const { index, message, packageJson = '{"type":"module"}', types } of cases) {
+      const tmpDir = await writeServer({
+        'package.json': packageJson,
+        'netlify/server/index.ts': `${index}export default {}\n`,
+        'netlify/server/types.ts': types,
+      })
+
+      await expect(zipUnbundled(tmpDir, 'index.ts')).rejects.toThrow(
+        message.replace('INDEX', join(tmpDir, 'netlify', 'server', 'index.ts')),
+      )
+    }
+  })
+
+  test.skipIf(!canStripTypes)('Lets a file import a name that is both a type and a value', async () => {
+    // In the second source, `es-module-lexer` misses `Tone`, so we read the
+    // exports with Babel.
+    const sources = [
+      "export type Tone = 'warm'\nexport const Tone = { warm: 'warm' } as const\n",
+      "export type Tone = 'warm'\nexport const other = 1,\n  Tone = { warm: 'warm' } as const\n",
+    ]
+
+    for (const source of sources) {
+      const tmpDir = await writeServer({
+        'package.json': '{"type":"module"}',
+        'netlify/server/index.ts': `import { Tone } from './tone.ts'
+
+export default { fetch: (): Response => Response.json({ tone: Tone.warm }) }
+`,
+        'netlify/server/tone.ts': source,
+      })
+      const { path } = await zipUnbundled(tmpDir, 'index.ts')
+
+      expect(await runServer(await extractArchive(tmpDir, path))).toEqual({
+        body: { tone: 'warm' },
+        strippedAtRuntime: false,
+      })
+    }
+  })
+
+  test('Fails the build on a static import of a package it cannot find', async () => {
+    const tmpDir = await writeServer({
+      'package.json': '{"type":"module"}',
+      'netlify/server/index.js': "import { db } from '@/lib/db'\nexport default { db }\n",
+      'netlify/server/lib/db.js': 'export const db = {}\n',
+    })
+
+    await expect(zipUnbundled(tmpDir, 'index.js')).rejects.toThrow(
+      `Cannot find package '@/lib/db', imported from ${join(tmpDir, 'netlify', 'server', 'index.js')}. If it's a path alias from tsconfig.json`,
+    )
+  })
+
+  test('Ships the AWS SDK with the server, with or without bundling', async () => {
+    for (const isUnbundled of [false, true]) {
+      const tmpDir = await writeServer({
+        'package.json': '{"type":"module"}',
+        'netlify/server/index.js':
+          "import { client } from '@aws-sdk/client-s3'\n\nexport default { fetch: () => Response.json({ client }) }\n",
+        'node_modules/@aws-sdk/client-s3/package.json':
+          '{"name":"@aws-sdk/client-s3","type":"module","exports":"./index.js"}',
+        'node_modules/@aws-sdk/client-s3/index.js': "export const client = 's3'\n",
+      })
+      const { path } = await zipServer(join(tmpDir, 'netlify', 'server', 'index.js'), join(tmpDir, 'out'), {
+        basePath: tmpDir,
+        featureFlags: { zisi_server_unbundled: isUnbundled },
+      })
+      const extractDir = await extractArchive(tmpDir, path)
+
+      expect(await readFile(join(extractDir, 'node_modules', '@aws-sdk', 'client-s3', 'index.js'), 'utf-8')).toBe(
+        "export const client = 's3'\n",
+      )
+    }
+  })
+
+  test.skipIf(!canStripTypes)(
+    'Fails the build when a TypeScript file would take the path of another file',
+    async () => {
+      const tmpDir = await writeServer({
+        'package.json': '{"type":"module"}',
+        'netlify/server/index.ts': "import './helper.ts'\nimport './other.js'\nexport default {}\n",
+        'netlify/server/helper.ts': 'export const a: number = 1\n',
+        'netlify/server/other.js': "import './helper.js'\n",
+        'netlify/server/helper.js': 'export const b = 2\n',
+      })
+
+      await expect(zipUnbundled(tmpDir, 'index.ts')).rejects.toThrow(
+        /Cannot strip the types from .+helper\.ts, because .+helper\.js is also included/,
+      )
+    },
+  )
+
+  test.skipIf(!canStripTypes)(
+    'Fails the build when a TypeScript file would take the path of an included file',
+    async () => {
+      const tmpDir = await writeServer({
+        'package.json': '{"type":"module"}',
+        'netlify/server/index.ts': "import './helper.ts'\nexport default {}\n",
+        'netlify/server/helper.ts': 'export const a: number = 1\n',
+        'netlify/server/helper.js': 'export const b = 2\n',
+      })
+
+      await expect(
+        zipServer(join(tmpDir, 'netlify', 'server', 'index.ts'), join(tmpDir, 'out'), {
+          basePath: tmpDir,
+          config: { includedFiles: ['netlify/server/helper.js'] },
+          featureFlags: { zisi_server_unbundled: true },
+        }),
+      ).rejects.toThrow(/Cannot strip the types from .+helper\.ts, because .+helper\.js is also included/)
+    },
+  )
+
+  test.skipIf(!canStripTypes)('Fails the build on TypeScript syntax that Node.js cannot strip', async () => {
+    const tmpDir = await writeServer({
+      'package.json': '{"type":"module"}',
+      'netlify/server/index.ts': "enum Tone { Warm = 'warm' }\nexport default { tone: Tone.Warm }\n",
+    })
+
+    await expect(zipUnbundled(tmpDir, 'index.ts')).rejects.toThrow(
+      /Could not strip the types from .+index\.ts\. .*enum is not supported/,
+    )
+  })
+
+  test('Fails the build as a user error when Node.js cannot strip types', async () => {
+    const tmpDir = await writeServer({
+      'package.json': '{"type":"module"}',
+      'netlify/server/index.ts': 'export default {}\n',
+    })
+    const descriptor = Object.getOwnPropertyDescriptor(nodeModule, 'stripTypeScriptTypes')
+
+    // We remove it to act like Node.js 22.12.0, which doesn't have it.
+    Reflect.deleteProperty(nodeModule, 'stripTypeScriptTypes')
+
+    try {
+      const error = await zipUnbundled(tmpDir, 'index.ts').catch((err: unknown) => err)
+
+      expect((error as Error).message).toBe(
+        `TypeScript support in Netlify Server needs Node.js 22.13.0 or later, but this build runs Node.js ${process.versions.node}. Upgrade Node.js and try again.`,
+      )
+      expect((error as FunctionBundlingUserError).customErrorInfo).toEqual({
+        type: 'functionsBundling',
+        location: { bundler: 'nft', functionName: 'server', runtime: 'js' },
+      })
+    } finally {
+      if (descriptor !== undefined) {
+        Object.defineProperty(nodeModule, 'stripTypeScriptTypes', descriptor)
+      }
+    }
+  })
+
+  test('Fails the build on a static relative import that is not the full path of a file', async () => {
+    for (const specifier of ['./helper', './helper.ts', './utils']) {
+      const tmpDir = await writeServer({
+        'package.json': '{"type":"module"}',
+        'netlify/server/index.js': `import { a } from '${specifier}'\nexport default { a }\n`,
+        'netlify/server/helper.js': 'export const a = 1\n',
+        'netlify/server/utils/index.js': 'export const a = 1\n',
+      })
+
+      await expect(zipUnbundled(tmpDir, 'index.js')).rejects.toThrow(
+        `Cannot find '${specifier}', imported from ${join(tmpDir, 'netlify', 'server', 'index.js')}.`,
+      )
+    }
+  })
+
+  test('Leaves a dynamic import of a missing file to the code that makes it', async () => {
+    const tmpDir = await writeServer({
+      'package.json': '{"type":"module"}',
+      'netlify/server/index.js':
+        "const local = await import('./local.js').catch(() => null)\nexport default { fetch: () => Response.json({ local }) }\n",
+    })
+
+    await expect(zipUnbundled(tmpDir, 'index.js')).resolves.toBeDefined()
+  })
+
+  test('Bundles the local imports into the entry file without the feature flag', async () => {
+    const extractDir = await extractServer(ESM_FIXTURE, 'index.js', false)
+    const files = await readdir(extractDir, { recursive: true })
+
+    expect(await readFile(join(extractDir, '___netlify-entry-point.mjs'), 'utf-8')).toMatch(/index\.mjs'$/)
+    expect(files.some((path) => path.endsWith('seed.js'))).toBe(false)
   })
 })
