@@ -37,10 +37,10 @@ export default tseslint.config(
   },
   // The base tsconfig includes every file, so it would shadow a package's stricter tsconfig.
   {
-    files: ['packages/config/tests/**/*.ts'],
+    files: ['packages/config/src/**/*.ts', 'packages/config/tests/**/*.ts', 'packages/config/scripts/**/*.ts'],
     languageOptions: {
       parserOptions: {
-        project: ['./packages/config/tests/tsconfig.json'],
+        project: ['./packages/config/tsconfig.json', './packages/config/tests/tsconfig.json'],
       },
     },
   },
@@ -92,6 +92,13 @@ export default tseslint.config(
   // (or be configured to handle) package exports
   {
     files: ['packages/build/tests/**/*.ts', 'packages/config/tests/**/*.ts'],
+    rules: {
+      'n/no-missing-import': 'off',
+    },
+  },
+  {
+    // They run after `tsc`, on its output, which may not exist yet.
+    files: ['packages/config/scripts/**/*.ts'],
     rules: {
       'n/no-missing-import': 'off',
     },
@@ -171,7 +178,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['packages/config/src/log/theme.js'],
+    files: ['packages/config/src/log.ts'],
     rules: {
       // util.styleText exists in 22.12.0 and works fine, it was only
       // marked stable in 22.13.0
@@ -180,7 +187,7 @@ export default tseslint.config(
   },
   {
     // Not `bin` entries themselves (each package's bin.js imports them), but they keep their shebangs
-    files: ['**/bin.{js,ts}', 'packages/config/src/bin/main.{js,ts}'],
+    files: ['**/bin.{js,ts}'],
     rules: {
       'n/hashbang': 'off',
     },

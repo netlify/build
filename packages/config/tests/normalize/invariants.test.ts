@@ -16,9 +16,7 @@ test('build.commandOrigin is set whenever build.command is', async () => {
         configMutations: [{ keys: ['build', 'command'], value: 'mutation', event: 'onPreBuild' }],
       }),
     ].map(async (result) => {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access -- `resolveConfig`'s result is untyped until its rewrite
       const { command, commandOrigin } = (await result).config.build
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- `resolveConfig`'s result is untyped until its rewrite
       return { command, commandOrigin }
     }),
   )

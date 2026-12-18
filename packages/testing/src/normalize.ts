@@ -21,7 +21,8 @@ const NORMALIZE_REGEXPS = [
   [/\\{1,2}/gu, '/'],
   [/Program Files/gu, 'ProgramFiles'],
   [new RegExp(figures.tick, 'g'), '√'],
-  [new RegExp(figures.pointer, 'g'), '>'],
+  // `figures.pointer` is `❯` or, without Unicode support, already `>`. `@netlify/config` always prints `❯`.
+  [/❯/gu, '>'],
   [new RegExp(figures.arrowDown, 'g'), '↓'],
   [/⚠/gu, '‼'],
   [/(\/\/"[^"]+\/\/":\/\/"node:[^"]+\/\/",)+/g, '//"builtins//"://"node:builtins//",'],
