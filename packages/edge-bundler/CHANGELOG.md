@@ -1,5 +1,12 @@
 # Changelog
 
+## [16.2.1](https://github.com/netlify/build/compare/edge-bundler-v16.2.0...edge-bundler-v16.2.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* drop `deno.lock` ([1edd08f](https://github.com/netlify/build/commit/1edd08fa86c6e47fdb230db93d6021ecfe1ab380))
+
 ## [16.2.0](https://github.com/netlify/build/compare/edge-bundler-v16.1.3...edge-bundler-v16.2.0) (2026-10-28)
 
 
