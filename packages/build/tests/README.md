@@ -84,7 +84,7 @@ const output = await netlifyBuild({ repositoryRoot: './fixtures/fixture_name' })
 Prerequisites:
 
 ```
-npx lerna run build
+npx nx run-many --target=build
 ```
 
 To successfully run or update the snapshot tests, you need to
