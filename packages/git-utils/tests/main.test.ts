@@ -18,6 +18,7 @@ const DEFAULT_OPTS = { base: BASE, head: HEAD }
 test('Should define all its methods and properties', () => {
   const git = getGitUtils(DEFAULT_OPTS)
   expect(Object.keys(git).sort()).toEqual([
+    'changedLines',
     'commits',
     'createdFiles',
     'deletedFiles',
@@ -142,4 +143,36 @@ test('Should return whether specific files are modified/created/deleted/edited',
   expect(created).toEqual([])
   expect(deleted).toEqual(['src/install/node/npm.js'])
   expect(edited).toEqual([])
+})
+
+test('Should look up lines lazily for one literal repository path', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'git-utils-'))
+  const runGit = (...args: string[]) =>
+    execFileSync(
+      'git',
+      ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args],
+      { cwd },
+    )
+      .toString()
+      .trim()
+
+  try {
+    runGit('init', '-q')
+    writeFileSync(join(cwd, 'post[1].md'), '--old\nkeep\nlast\n')
+    runGit('add', '.')
+    runGit('commit', '-qm', 'base')
+    const base = runGit('rev-parse', 'HEAD')
+    writeFileSync(join(cwd, 'post[1].md'), '++new\nkeep\nlast\nextra')
+    writeFileSync(join(cwd, 'post1.md'), 'different file')
+    runGit('add', '.')
+    runGit('commit', '-qm', 'head')
+    const head = runGit('rev-parse', 'HEAD')
+
+    const { changedLines } = getGitUtils({ base, head, cwd })
+    expect(changedLines('post[1].md')).toEqual({ added: [1, 4], removed: [1] })
+    expect(changedLines('unchanged')).toEqual({ added: [], removed: [] })
+    expect(() => changedLines('')).toThrow('file path')
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
 })

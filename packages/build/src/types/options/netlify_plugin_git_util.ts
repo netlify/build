@@ -3,6 +3,8 @@
  * @see https://github.com/netlify/build/blob/master/packages/git-utils/README.md
  */
 export interface NetlifyPluginGitUtil {
+  /** One-based changed line numbers on the head (added) and base (removed) sides. */
+  changedLines(path: string): { added: number[]; removed: number[] }
   fileMatch(globPattern: string): readonly string[]
   /**
    * Array of all modified files.
