@@ -1,4 +1,4 @@
-import { cwd as getCwd } from 'process'
+import { resolve } from 'path'
 
 import { getCommits } from './commits.js'
 import { getChangedLines, getDiffFiles } from './diff.js'
@@ -16,13 +16,13 @@ export const getGitUtils = function ({
   head?: string
   cwd?: string
 } = {}) {
-  const headA = getHead(cwd, head)
-  const baseA = getBase(base, headA, cwd)
-  const { modifiedFiles, createdFiles, deletedFiles } = getDiffFiles(baseA, headA, cwd)
-  const commits = getCommits(baseA, headA, cwd)
-  const linesOfCode = getLinesOfCode(baseA, headA, cwd)
+  const repoDir = resolve(cwd ?? '.')
+  const headA = getHead(repoDir, head)
+  const baseA = getBase(base, headA, repoDir)
+  const { modifiedFiles, createdFiles, deletedFiles } = getDiffFiles(baseA, headA, repoDir)
+  const commits = getCommits(baseA, headA, repoDir)
+  const linesOfCode = getLinesOfCode(baseA, headA, repoDir)
   const fileMatchA = fileMatch.bind(null, { modifiedFiles, createdFiles, deletedFiles })
-  const repoDir = cwd ?? getCwd()
   const changedLines = (path: string) => getChangedLines(String(baseA), String(headA), repoDir, path)
   return { changedLines, modifiedFiles, createdFiles, deletedFiles, commits, linesOfCode, fileMatch: fileMatchA }
 }

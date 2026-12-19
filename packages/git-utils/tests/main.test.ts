@@ -1,7 +1,7 @@
 import { execFileSync } from 'child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
-import { join } from 'path'
+import { join, relative } from 'path'
 import { cwd as getCwd, env } from 'process'
 
 import { expect, test, vi } from 'vitest'
@@ -166,9 +166,17 @@ test('Should look up lines lazily for one literal repository path', () => {
     writeFileSync(join(cwd, 'post1.md'), 'different file')
     runGit('add', '.')
     runGit('commit', '-qm', 'head')
-    const head = runGit('rev-parse', 'HEAD')
+    const previousCwd = getCwd()
+    let changedLines: ReturnType<typeof getGitUtils>['changedLines']
+    try {
+      process.chdir(tmpdir())
+      changedLines = getGitUtils({ base, cwd: relative(getCwd(), cwd) }).changedLines
+    } finally {
+      process.chdir(previousCwd)
+    }
 
-    const { changedLines } = getGitUtils({ base, head, cwd })
+    runGit('checkout', '-q', '--detach', base)
+    expect(getGitUtils({ base, cwd }).changedLines('post[1].md')).toEqual({ added: [], removed: [] })
     expect(changedLines('post[1].md')).toEqual({ added: [1, 4], removed: [1] })
     expect(changedLines('unchanged')).toEqual({ added: [], removed: [] })
     expect(() => changedLines('')).toThrow('file path')
