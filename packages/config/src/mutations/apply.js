@@ -87,6 +87,7 @@ const MUTABLE_PROPS = {
   'server.scale.max': { lastEvent: 'onBuild' },
   'server.scale.min': { lastEvent: 'onBuild' },
   'server.size': { lastEvent: 'onBuild' },
+  'server.stickySessions': { lastEvent: 'onBuild' },
   spa_fallback: { lastEvent: 'onPostBuild' },
   dev: { lastEvent: 'onPreDev' },
   'dev.processing': { lastEvent: 'onPreDev' },

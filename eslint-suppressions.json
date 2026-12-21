@@ -362,9 +362,6 @@
   "packages/build-info/src/workspaces/get-workspace-packages.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    },
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 2
     }
   },
   "packages/build-info/tests/bin.test.ts": {
@@ -2047,6 +2044,21 @@
       "count": 2
     }
   },
+  "packages/config/tests/api/cached_site_info.test.ts": {
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 1
+    }
+  },
+  "packages/config/tests/errors/api_errors.test.ts": {
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 1
+    }
+  },
+  "packages/config/tests/extensions/build_plugin_url.test.ts": {
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 1
+    }
+  },
   "packages/config/tsfixme.d.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
@@ -2893,12 +2905,6 @@
   "packages/zip-it-and-ship-it/src/config.ts": {
     "@typescript-eslint/no-misused-spread": {
       "count": 1
-    },
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 1
     }
   },
   "packages/zip-it-and-ship-it/src/feature_flags.ts": {
@@ -3046,12 +3052,6 @@
   },
   "packages/zip-it-and-ship-it/src/runtimes/node/in_source_config/index.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
       "count": 1
     },
     "@typescript-eslint/prefer-nullish-coalescing": {

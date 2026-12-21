@@ -86,6 +86,12 @@ interface ServerConfig {
    * Size of the instances the server runs on
    */
   size?: 'small' | 'medium' | 'large'
+
+  /**
+   * Whether we send a visitor's requests back to the instance that served them
+   * last, if it's available
+   */
+  stickySessions?: boolean
 }
 
 interface ImagesConfig {

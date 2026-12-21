@@ -76,6 +76,29 @@
   * dependencies
     * netlify bumped from ^13.1.8 to ^13.1.9
 
+## [25.9.2](https://github.com/netlify/build/compare/config-v25.9.1...config-v25.9.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** remove micro-utilities in zisi ([#7314](https://github.com/netlify/build/issues/7314)) ([ec00cef](https://github.com/netlify/build/commit/ec00ceffd1e588d72202aa6ba53c0b9711542d7d))
+
+## [25.9.1](https://github.com/netlify/build/compare/config-v25.9.0...config-v25.9.1) (2026-12-17)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/api bumped from ^15.1.7 to ^15.1.8
+
+## [25.9.0](https://github.com/netlify/build/compare/config-v25.8.1...config-v25.9.0) (2026-12-10)
+
+
+### Features
+
+* **server:** add `stickySessions` configuration property ([#7338](https://github.com/netlify/build/issues/7338)) ([2894175](https://github.com/netlify/build/commit/289417526a42454e2732bae44342602448ccffb5))
+
 ## [25.8.1](https://github.com/netlify/build/compare/config-v25.8.0...config-v25.8.1) (2026-12-02)
 
 
