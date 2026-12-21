@@ -1,6 +1,6 @@
 {
   "name": "@netlify/config",
-  "version": "25.9.1",
+  "version": "25.9.2",
   "description": "Netlify config module",
   "type": "module",
   "exports": {
@@ -88,7 +88,6 @@
     "ajv": "^8.20.0",
     "fast-check": "^4.11.0",
     "has-ansi": "^6.0.0",
-    "is-ci": "^4.0.0",
     "vitest": "^3.0.0"
   },
   "engines": {
