@@ -72,7 +72,7 @@
     "modern-tar": "~0.8.5",
     "node-stream-zip": "^1.15.0",
     "p-retry": "^6.0.0",
-    "parse-imports": "^2.2.1",
+    "parse-imports": "^3.0.0",
     "semver": "^7.3.8",
     "urlpattern-polyfill": "8.0.2"
   },
