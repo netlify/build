@@ -5,7 +5,6 @@ import { join, normalize } from 'path'
 import { fileURLToPath } from 'url'
 
 import { Fixture, normalizeOutput } from '@netlify/testing'
-import isCI from 'is-ci'
 import { expect, test } from 'vitest'
 
 import { asConfig } from '../helpers/result.js'
@@ -102,7 +101,7 @@ test('Check --config for toml', async () => {
 })
 
 // This test is too slow in local development
-if (isCI) {
+if (process.env['CI']) {
   test('Handles big outputs', async () => {
     const fixturesDir = normalize(`${fileURLToPath(import.meta.url)}/../fixtures`)
     const bigNetlify = `${fixturesDir}/big/netlify.toml`
