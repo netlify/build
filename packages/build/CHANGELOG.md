@@ -105,6 +105,21 @@
   * dependencies
     * @netlify/config bumped from ^20.8.0 to ^20.8.1
 
+## [37.11.3](https://github.com/netlify/build/compare/build-v37.11.2...build-v37.11.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* drop lerna for nx directly ([#7360](https://github.com/netlify/build/issues/7360)) ([b9def8c](https://github.com/netlify/build/commit/b9def8c0fa10eb3d58dcacb94df21e168f32b354))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/functions-utils bumped from ^7.1.25 to ^7.1.26
+    * @netlify/zip-it-and-ship-it bumped from 16.9.0 to 16.9.1
+
 ## [37.11.2](https://github.com/netlify/build/compare/build-v37.11.1...build-v37.11.2) (2026-12-21)
 
 
