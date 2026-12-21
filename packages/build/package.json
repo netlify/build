@@ -22,7 +22,7 @@
     "Swyx <swyx@netlify.com> (https://www.swyx.io)"
   ],
   "scripts": {
-    "prebuild": "rm -rf lib",
+    "prebuild": "rm -rf lib tsconfig.build.tsbuildinfo",
     "postbuild": "node scripts/copy_yml.js",
     "build": "tsc --project tsconfig.build.json",
     "test:types": "tsd",
