@@ -361,6 +361,21 @@ describe('V2 functions API', () => {
     expect(files[0].runtimeVersion).toBe('nodejs24.x')
   })
 
+  test('Returns Node.js 26 if Node.js 26 is set', async () => {
+    const { files } = await zipFixture('v2-api-mjs', {
+      fixtureDir: FIXTURES_ESM_DIR,
+      opts: {
+        config: {
+          '*': {
+            nodeVersion: '26.0.0',
+          },
+        },
+      },
+    })
+
+    expect(files[0].runtimeVersion).toBe('nodejs26.x')
+  })
+
   test('Returns no Node.js version if version is newer than 18 but not a valid runtime', async () => {
     const { files } = await zipFixture('v2-api-mjs', {
       fixtureDir: FIXTURES_ESM_DIR,

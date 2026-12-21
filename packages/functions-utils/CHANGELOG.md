@@ -1,5 +1,14 @@
 # Changelog
 
+## [7.1.25](https://github.com/netlify/build/compare/functions-utils-v7.1.24...functions-utils-v7.1.25) (2026-12-21)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/zip-it-and-ship-it bumped from 16.8.0 to 16.9.0
+
 ## [7.1.24](https://github.com/netlify/build/compare/functions-utils-v7.1.23...functions-utils-v7.1.24) (2026-12-10)
 
 

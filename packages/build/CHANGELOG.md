@@ -105,6 +105,26 @@
   * dependencies
     * @netlify/config bumped from ^20.8.0 to ^20.8.1
 
+## [37.11.2](https://github.com/netlify/build/compare/build-v37.11.1...build-v37.11.2) (2026-12-21)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/edge-bundler bumped from 16.2.0 to 16.2.1
+    * @netlify/functions-utils bumped from ^7.1.24 to ^7.1.25
+    * @netlify/zip-it-and-ship-it bumped from 16.8.0 to 16.9.0
+
+## [37.11.1](https://github.com/netlify/build/compare/build-v37.11.0...build-v37.11.1) (2026-12-17)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/config bumped from ^25.9.0 to ^25.9.1
+
 ## [37.11.0](https://github.com/netlify/build/compare/build-v37.10.2...build-v37.11.0) (2026-12-10)
 
 
