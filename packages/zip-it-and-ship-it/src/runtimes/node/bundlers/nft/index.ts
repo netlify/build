@@ -9,13 +9,15 @@ import { cachedReadFile, getPathWithExtension } from '../../../../utils/fs.js'
 import { minimatch } from '../../../../utils/matching.js'
 import { getBasePath } from '../../utils/base_path.js'
 import { filterExcludedPaths, getPathsOfIncludedFiles } from '../../utils/included_files.js'
-import { MODULE_FILE_EXTENSION, tsExtensions } from '../../utils/module_format.js'
+import { MODULE_FILE_EXTENSION, type ModuleFormat, tsExtensions } from '../../utils/module_format.js'
 import { getNodeSupportMatrix } from '../../utils/node_version.js'
 import type { GetSrcFilesFunction, BundleFunction } from '../types.js'
 
 import { processESM } from './es_modules.js'
 import { getSideFiles } from './side_files.js'
-import { transform, getTransformer } from './transformer.js'
+import type { LocalFile, ResolvedImport, ResolvedImports } from './local_files.js'
+import { getModuleFormat, getTransformer, transform } from './transformer.js'
+import { getStrippedFiles, readSource, resolveWithTypeScript } from './type_stripping.js'
 
 const appearsToBeModuleName = (name: string) => !name.startsWith('.')
 
@@ -24,6 +26,7 @@ const bundle: BundleFunction = async ({
   cache,
   config,
   featureFlags,
+  isServer,
   mainFile,
   name,
   pluginsModulesPath,
@@ -33,6 +36,7 @@ const bundle: BundleFunction = async ({
   stat,
 }) => {
   const { includedFiles = [], includedFilesBasePath, nodeBundler } = config
+  const preserveFilePaths = isServer === true && featureFlags.zisi_server_unbundled === true
 
   // In the legacy `zisi` bundler, functions defined in a sub-directory had any
   // side files automatically added to the bundle. We replicate this behavior
@@ -54,6 +58,7 @@ const bundle: BundleFunction = async ({
     includedFiles,
     includedFilesBasePath || basePath,
   )
+  const includedPaths = filterExcludedPaths(includedFilePaths, excludePatterns)
   const {
     aliases,
     bundledPaths = [],
@@ -66,15 +71,25 @@ const bundle: BundleFunction = async ({
     cache,
     config,
     featureFlags,
+    includedPaths,
+    isServer: isServer === true,
     mainFile,
     pluginsModulesPath,
     name,
     repositoryRoot,
     runtimeAPIVersion,
+    preserveFilePaths,
   })
-  const includedPaths = filterExcludedPaths(includedFilePaths, excludePatterns)
   const filteredIncludedPaths = [...filterExcludedPaths(tracedPaths, excludePatterns), ...includedPaths]
-  const dirnames = filteredIncludedPaths.map((filePath) => normalize(dirname(filePath))).sort()
+  const dirnames = filteredIncludedPaths.map((filePath) => normalize(dirname(filePath)))
+
+  // Add the base path, so files keep their paths under it no matter which files
+  // the trace finds.
+  if (preserveFilePaths && basePath !== undefined) {
+    dirnames.push(resolve(basePath))
+  }
+
+  dirnames.sort()
 
   // Sorting the array to make the checksum deterministic.
   const srcFiles = [...filteredIncludedPaths].sort()
@@ -113,25 +128,41 @@ const traceFilesAndTranspile = async function ({
   cache,
   config,
   featureFlags,
+  includedPaths,
+  isServer,
   mainFile,
   pluginsModulesPath,
   name,
   repositoryRoot,
   runtimeAPIVersion,
+  preserveFilePaths,
 }: {
   basePath?: string
   cache: RuntimeCache
   config: FunctionConfig
   featureFlags: FeatureFlags
+  includedPaths: string[]
+  isServer: boolean
   mainFile: string
   pluginsModulesPath?: string
   name: string
   repositoryRoot?: string
   runtimeAPIVersion: number
-}) {
+  preserveFilePaths: boolean
+}): Promise<{
+  aliases?: Map<string, string>
+  bundledPaths?: string[]
+  mainFile: string
+  moduleFormat: ModuleFormat
+  rewrites?: Map<string, string>
+  tracedPaths: string[]
+}> {
   const isTSFunction = tsExtensions.has(extname(mainFile))
   const transformer =
     runtimeAPIVersion === 2 || isTSFunction ? await getTransformer(runtimeAPIVersion, mainFile, repositoryRoot) : null
+  const localFiles = new Map<string, LocalFile>()
+  const resolvedImports: ResolvedImports = new Map()
+  const unresolvedImports = new Map<string, Set<string>>()
   const {
     fileList: dependencyPaths,
     esmFileList,
@@ -141,9 +172,24 @@ const traceFilesAndTranspile = async function ({
     fileIOConcurrency: 2048,
     base: basePath,
     cache: cache.nftCache,
-    ignore: getIgnoreFunction(config),
+    // The ignore function is legacy behavior for functions. Servers don't use it.
+    ignore: isServer ? undefined : getIgnoreFunction(config),
     readFile: async (path: string) => {
       try {
+        if (preserveFilePaths) {
+          const { local, tracedSource } = await readSource({
+            name,
+            path,
+            source: await cachedReadFile(cache.fileCache, path),
+          })
+
+          if (local !== undefined) {
+            localFiles.set(path, local)
+          }
+
+          return tracedSource
+        }
+
         const isMainFile = path === mainFile
 
         // Transform this file if this is the main file and we're processing a
@@ -187,24 +233,71 @@ const traceFilesAndTranspile = async function ({
         throw error
       }
     },
-    resolve: async (specifier, parent, ...args) => {
-      try {
-        return await resolveDependency(specifier, parent, ...args)
-      } catch (error) {
-        // If we get a `MODULE_NOT_FOUND` error for what appears to be a module
-        // name, we try to resolve it a second time using `pluginsModulesPath`
-        // as the base directory.
-        if (error.code === 'MODULE_NOT_FOUND' && pluginsModulesPath && appearsToBeModuleName(specifier)) {
-          const newParent = join(pluginsModulesPath, basename(parent))
+    resolve: async (specifier, parent, job, cjsResolve) => {
+      const resolveFrom = async (resolvedSpecifier: string) => {
+        try {
+          return await resolveDependency(resolvedSpecifier, parent, job, cjsResolve)
+        } catch (error) {
+          // If we get a `MODULE_NOT_FOUND` error for what appears to be a module
+          // name, we try to resolve it a second time using `pluginsModulesPath`
+          // as the base directory.
+          if (error.code === 'MODULE_NOT_FOUND' && pluginsModulesPath && appearsToBeModuleName(resolvedSpecifier)) {
+            const newParent = join(pluginsModulesPath, basename(parent))
 
-          return await resolveDependency(specifier, newParent, ...args)
+            return await resolveDependency(resolvedSpecifier, newParent, job, cjsResolve)
+          }
+
+          throw error
         }
+      }
+
+      if (!preserveFilePaths) {
+        return resolveFrom(specifier)
+      }
+
+      let resolved: string[]
+
+      try {
+        // On Windows, NFT can return a `#` import's target with forward slashes.
+        // We return the normalized paths, so NFT reads each file under one path.
+        resolved = [await resolveWithTypeScript(resolveFrom, specifier)].flat().map((path) => normalize(path))
+      } catch (error) {
+        unresolvedImports.set(parent, (unresolvedImports.get(parent) ?? new Set<string>()).add(specifier))
 
         throw error
       }
+
+      // In a CommonJS file, NFT can resolve the same import twice, once for
+      // `require` and once for `import`, so we keep the files from both.
+      const imports = resolvedImports.get(parent) ?? new Map<string, ResolvedImport>()
+      const previous = imports.get(specifier)
+      const isRequire = cjsResolve || previous?.isRequire === true
+      const paths = [...new Set([...(previous?.paths ?? []), ...resolved])]
+
+      resolvedImports.set(parent, imports.set(specifier, { isRequire, paths }))
+
+      return resolved
     },
   })
   const normalizedTracedPaths = [...dependencyPaths].map((path) => (basePath ? resolve(basePath, path) : resolve(path)))
+
+  if (preserveFilePaths) {
+    const stripped = getStrippedFiles({
+      includedPaths,
+      localFiles,
+      mainFile,
+      name,
+      resolvedImports,
+      tracedPaths: normalizedTracedPaths,
+      unresolvedImports,
+    })
+
+    return {
+      ...stripped,
+      moduleFormat: await getModuleFormat(stripped.mainFile, runtimeAPIVersion, repositoryRoot),
+      tracedPaths: normalizedTracedPaths,
+    }
+  }
 
   if (transformer) {
     return {
