@@ -3,8 +3,8 @@ on:
   push:
     branches:
       - main
-  # Manual retry for failed publishes: `lerna publish from-package` is idempotent,
-  # so it only publishes versions missing from the registry.
+  # Manual retry for failed publishes: the publish step is idempotent, so it only
+  # publishes versions missing from the registry.
   workflow_dispatch: {}
 
 permissions: {}
@@ -52,6 +52,6 @@ jobs:
       - name: Build workspaces
         run: npm run build
       - name: Publish packages
-        run: npx lerna publish from-package --yes --no-private
+        run: npx nx release publish
         env:
           NPM_CONFIG_PROVENANCE: true
