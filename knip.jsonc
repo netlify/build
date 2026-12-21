@@ -9,7 +9,12 @@
     "config": ["commitlint.config.js"],
   },
   "workspaces": {
-    ".": {},
+    ".": {
+      "ignoreDependencies": [
+        // Provides the `nx-release-publish` target used by `nx release publish`; never imported.
+        "@nx/js",
+      ],
+    },
     "packages/*": {},
     "packages/build": {
       "entry": [
