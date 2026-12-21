@@ -362,9 +362,6 @@
   "packages/build-info/src/workspaces/get-workspace-packages.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    },
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 2
     }
   },
   "packages/build-info/tests/bin.test.ts": {
