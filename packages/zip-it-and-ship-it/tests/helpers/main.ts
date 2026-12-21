@@ -1,11 +1,10 @@
-import { mkdir, rm } from 'fs/promises'
+import { mkdir, mkdtemp, rm } from 'fs/promises'
+import { tmpdir } from 'os'
 import { dirname, resolve, join, basename, relative } from 'path'
 import { env, platform } from 'process'
 import { fileURLToPath } from 'url'
 
 import { execa } from 'execa'
-import isCI from 'is-ci'
-import { dir as getTmpDir } from 'tmp-promise'
 import { afterAll, expect } from 'vitest'
 
 import type { Config } from '../../src/config.js'
@@ -20,6 +19,20 @@ export const FIXTURES_ESM_DIR = fileURLToPath(new URL('../fixtures-esm', import.
 export const BINARY_PATH = fileURLToPath(new URL('../../dist/bin.js', import.meta.url))
 
 const keepTempDirs = env.ZISI_KEEP_TEMP_DIRS !== undefined
+
+// Types for the custom matchers registered in `./vitest_setup.ts`. They are declared here because test files import
+// this module, which is what brings the augmentation into scope for them.
+interface CustomMatchers {
+  toPathExist(): Promise<void>
+}
+
+declare module 'vitest' {
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  interface Assertion extends CustomMatchers {}
+
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  interface AsymmetricMatchersContaining extends CustomMatchers {}
+}
 
 interface ZipOptions {
   length?: number
@@ -38,12 +51,12 @@ interface ZipNodeReturn extends ZipReturn {
   files: TestFunctionResult[]
 }
 
+export const getTmpDir = (prefix = 'zip-it-test') => mkdtemp(join(tmpdir(), `${prefix}-`))
+
 // Accumulator of temporary directories that need to be cleaned up afterwards.
 let cleanupDirectories: string[] = []
 
 // We have to manually clean up all the created temp directories.
-// `tmp-promise` usually does this on process.exit(), but vitest runs the test files
-// in worker threads which do not emit the exit event
 afterAll(async () => {
   await Promise.all(cleanupDirectories.map((dir) => rm(dir, { force: true, recursive: true, maxRetries: 10 })))
 
@@ -68,16 +81,11 @@ export const zipFixture = async function (
   { length, fixtureDir, opts = {} }: ZipOptions = {},
 ): Promise<ZipReturn> {
   const bundlerString = getBundlerNameFromOptions(opts) || 'default'
-  const { path: tmpDir } = await getTmpDir({
-    prefix: `zip-it-test-bundler-${bundlerString}`,
-    // Cleanup the folder even if there are still files in them
-    unsafeCleanup: true,
-    keep: keepTempDirs,
-  })
+  const tmpDir = await getTmpDir(`zip-it-test-bundler-${bundlerString}`)
 
   if (keepTempDirs) {
     console.log(tmpDir)
-  } else if (!isCI) {
+  } else if (!process.env.CI) {
     // We only do the cleanup locally
     cleanupDirectories.push(tmpDir)
   }

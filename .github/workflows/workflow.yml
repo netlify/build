@@ -190,7 +190,7 @@ jobs:
         if: ${{ !steps.release-check.outputs.IS_RELEASE }}
       - name: Tests
         # split tests across multiple machines
-        run: npx lerna run test:ci --scope @netlify/build -- --shard=${{ matrix.machine }}/5
+        run: npx nx run-many --target=test:ci --projects=@netlify/build -- --shard=${{ matrix.machine }}/5
         if: ${{ !steps.release-check.outputs.IS_RELEASE }}
       - name: Get test coverage flags
         id: test-coverage-flags

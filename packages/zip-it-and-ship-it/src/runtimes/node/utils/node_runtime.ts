@@ -5,6 +5,7 @@ const validRuntimeMap = {
   20: 'nodejs20.x',
   22: 'nodejs22.x',
   24: 'nodejs24.x',
+  26: 'nodejs26.x',
 } as const
 
 const minimumV2Version = 18

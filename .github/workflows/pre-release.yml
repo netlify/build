@@ -22,5 +22,5 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Build workspaces
-        run: npx lerna run build
+        run: npx nx run-many --target=build
       - run: npx pkg-pr-new publish './packages/*'

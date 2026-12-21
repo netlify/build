@@ -32,6 +32,7 @@ const ALLOWED_PROPERTIES = [
   ['server', 'scale', 'max'],
   ['server', 'scale', 'min'],
   ['server', 'size'],
+  ['server', 'stickySessions'],
   ['spa_fallback'],
 ]
 
