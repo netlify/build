@@ -1,12 +1,11 @@
 import { Buffer } from 'buffer'
 import { Stats } from 'fs'
-import { mkdir, readlink as readLink, rm, symlink, writeFile } from 'fs/promises'
+import { cp, mkdir, readlink as readLink, rm, symlink, writeFile } from 'fs/promises'
 import os from 'os'
 import { basename, dirname, extname, isAbsolute, join, posix } from 'path'
 
 import { getPath as getV2APIPath } from '@netlify/serverless-functions-api'
 import type { Archiver } from 'archiver'
-import { copyFile } from 'copy-file'
 import pMap from 'p-map'
 
 import {
@@ -152,7 +151,7 @@ const createDirectory = async function ({
       const absoluteDestPath = join(functionFolder, destPath)
 
       if (rewrites.has(srcFile)) {
-        return mkdirAndWriteFile(absoluteDestPath, rewrites.get(srcFile) as string)
+        return mkdirAndWriteFile(absoluteDestPath, rewrites.get(srcFile)!)
       }
 
       // If the path is a symlink, find the link target and add the link to a
@@ -168,7 +167,7 @@ const createDirectory = async function ({
         return
       }
 
-      return copyFile(srcFile, absoluteDestPath)
+      return cp(srcFile, absoluteDestPath)
     },
     { concurrency: COPY_FILE_CONCURRENCY },
   )
@@ -441,7 +440,7 @@ const zipJsFile = function ({
   srcFile: string
 }) {
   if (rewrites.has(srcFile)) {
-    addZipContent(archive, rewrites.get(srcFile) as string, destPath)
+    addZipContent(archive, rewrites.get(srcFile)!, destPath)
   } else {
     addZipFile(archive, srcFile, destPath, stat)
   }

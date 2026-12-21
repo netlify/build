@@ -1,8 +1,9 @@
 import { createRequire } from 'module'
 
 import { findUp } from 'find-up'
-import { pathExists } from 'path-exists'
 import { async as asyncResolve } from 'resolve'
+
+import { pathExists } from '../../../../utils/fs.js'
 
 const require = createRequire(import.meta.url)
 
@@ -41,7 +42,8 @@ const resolvePathPreserveSymlinksForDir = function (path: string, basedir: strin
   return new Promise((resolve, reject) => {
     asyncResolve(path, { basedir, preserveSymlinks: true }, (error, resolvedLocation) => {
       if (error || resolvedLocation === undefined) {
-        return reject(error)
+        reject(error)
+        return
       }
 
       resolve(resolvedLocation)

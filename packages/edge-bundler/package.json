@@ -1,6 +1,6 @@
 {
   "name": "@netlify/edge-bundler",
-  "version": "16.1.1",
+  "version": "16.2.1",
   "description": "Intelligently prepare Netlify Edge Functions for deployment",
   "type": "module",
   "main": "./dist/node/index.js",
@@ -26,9 +26,9 @@
     "test:ci": "run-s test:integration test:ci:*",
     "test:dev:vitest": "vitest run",
     "test:dev:vitest:watch": "vitest watch",
-    "test:dev:deno": "deno test --allow-all deno",
+    "test:dev:deno": "deno test --allow-all --no-config deno",
     "test:ci:vitest": "vitest run --coverage",
-    "test:ci:deno": "deno test --allow-all deno",
+    "test:ci:deno": "deno test --allow-all --no-config deno",
     "test:integration": "node --experimental-modules test/integration/test.js"
   },
   "keywords": [],

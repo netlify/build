@@ -1,0 +1,10 @@
+[server]
+path = "/api/*"
+excludedPath = "/api/internal"
+region = "CMH"
+size = "large"
+stickySessions = true
+
+[server.scale]
+min = 0
+max = 5

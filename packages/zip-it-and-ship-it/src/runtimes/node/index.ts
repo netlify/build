@@ -1,6 +1,6 @@
+import { copyFile } from 'fs/promises'
 import { dirname, extname, join } from 'path'
 
-import { copyFile } from 'copy-file'
 import { type Span, trace } from '@opentelemetry/api'
 import { wrapTracer } from '@opentelemetry/api/experimental'
 
@@ -82,7 +82,7 @@ const zipFunction: ZipFunction = async function ({
     pluginsModulesPath = undefined
   }
 
-  const staticAnalysisResult = await parseFile(mainFile, { functionName: name })
+  const staticAnalysisResult = await parseFile(mainFile, { functionName: name, isServer })
   const runtimeAPIVersion = isServer === true || staticAnalysisResult.runtimeAPIVersion === 2 ? 2 : 1
   const mergedConfig = augmentFunctionConfig(mainFile, config, staticAnalysisResult.config)
   const { name: bundlerName, reason: bundlerReason } = await getBundlerName({

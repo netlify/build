@@ -123,7 +123,7 @@ const prepareServer = ({
       // the `stage2Path` file as well as all of their dependencies.
       // Consumers such as the CLI can use this information to watch all the
       // relevant files and issue an isolate restart when one of them changes.
-      const { stdout } = await deno.run(['info', '--json', pathToFileURL(stage2Path).href])
+      const { stdout } = await deno.run(['info', '--no-config', '--json', pathToFileURL(stage2Path).href])
 
       graph = JSON.parse(stdout)
     } catch {
@@ -335,7 +335,7 @@ export const serve = async ({
     flags.push('--quiet')
   }
 
-  if (inspectSettings && inspectSettings.enabled) {
+  if (inspectSettings?.enabled) {
     if (inspectSettings.pause) {
       flags.push(inspectSettings.address ? `--inspect-brk=${inspectSettings.address}` : '--inspect-brk')
     } else {

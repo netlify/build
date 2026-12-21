@@ -1,5 +1,34 @@
 # Changelog
 
+## [16.2.1](https://github.com/netlify/build/compare/edge-bundler-v16.2.0...edge-bundler-v16.2.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* drop `deno.lock` ([1edd08f](https://github.com/netlify/build/commit/1edd08fa86c6e47fdb230db93d6021ecfe1ab380))
+
+## [16.2.0](https://github.com/netlify/build/compare/edge-bundler-v16.1.3...edge-bundler-v16.2.0) (2026-10-28)
+
+
+### Features
+
+* **edge-bundler:** accept a Fetchable default export ([#7259](https://github.com/netlify/build/issues/7259)) ([9959df7](https://github.com/netlify/build/commit/9959df7de6c529b0077ffc580f087a5a15e32779))
+
+## [16.1.3](https://github.com/netlify/build/compare/edge-bundler-v16.1.2...edge-bundler-v16.1.3) (2026-10-08)
+
+
+### Bug Fixes
+
+* **edge-bundler:** update vendored acorn-typescript ([#7261](https://github.com/netlify/build/issues/7261)) ([d3dd886](https://github.com/netlify/build/commit/d3dd88623cfac1e8b72f95d0addfdbdb0b9103d9))
+* run deno without config discovery ([#7263](https://github.com/netlify/build/issues/7263)) ([39ab24b](https://github.com/netlify/build/commit/39ab24be6e42a16d419d4a59e0dd4c4a315aa9aa))
+
+## [16.1.2](https://github.com/netlify/build/compare/edge-bundler-v16.1.1...edge-bundler-v16.1.2) (2026-10-02)
+
+
+### Bug Fixes
+
+* **deps:** remove tmp-promise from edge bundler ([#7223](https://github.com/netlify/build/issues/7223)) ([b1fed70](https://github.com/netlify/build/commit/b1fed702614a37283b5ea8f4244dd3543cfa3d00))
+
 ## [16.1.1](https://github.com/netlify/build/compare/edge-bundler-v16.1.0...edge-bundler-v16.1.1) (2026-09-28)
 
 
