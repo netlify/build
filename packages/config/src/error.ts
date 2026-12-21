@@ -1,36 +1,50 @@
-// We distinguish between errors thrown intentionally and uncaught exceptions
-// (such as bugs) with a `customErrorInfo.type` property.
-export const throwUserError = function (messageOrError: string | Error, error?: Error) {
-  const errorA = getError(messageOrError, error)
-  errorA[CUSTOM_ERROR_KEY] = { type: USER_ERROR_TYPE }
-  throw errorA
+const USER_ERROR_TYPE = 'resolveConfig'
+
+/**
+ * Caused by the user's configuration or options, not a bug. Consumers check `customErrorInfo.type`,
+ * and `@netlify/build` rewrites `customErrorInfo` in place, so it must stay a plain, writable object.
+ */
+export type UserError = Error & { customErrorInfo: { type: typeof USER_ERROR_TYPE } }
+
+/**
+ * With an `Error` as `cause`, that error is thrown instead of a new one, with `message` prepended
+ * to its own: this keeps its class, `code` and stack.
+ */
+export function throwUserError(message: string, cause?: unknown): never {
+  throw toUserError(message, cause)
 }
 
-// Can pass either `message`, `error` or `message, error`
-const getError = function (messageOrError: string | Error, error?: Error) {
-  if (messageOrError instanceof Error) {
-    return messageOrError
-  }
-
-  if (error === undefined) {
-    return new Error(messageOrError)
-  }
-
-  error.message = `${messageOrError}\n${error.message}`
-  return error
+export const tagUserError = function (error: Error): UserError {
+  return Object.assign(error, { customErrorInfo: { type: USER_ERROR_TYPE } } as const)
 }
 
-export const isUserError = function (error) {
+const toUserError = function (message: string, cause: unknown): UserError {
+  if (cause instanceof Error) {
+    cause.message = `${message}\n${cause.message}`
+    return tagUserError(cause)
+  }
+
+  return tagUserError(cause === undefined ? new Error(message) : new Error(message, { cause }))
+}
+
+export const isUserError = function (error: unknown): error is UserError {
   return (
-    canHaveErrorInfo(error) && error[CUSTOM_ERROR_KEY] !== undefined && error[CUSTOM_ERROR_KEY].type === USER_ERROR_TYPE
+    typeof error === 'object' &&
+    error !== null &&
+    'customErrorInfo' in error &&
+    typeof error.customErrorInfo === 'object' &&
+    error.customErrorInfo !== null &&
+    'type' in error.customErrorInfo &&
+    error.customErrorInfo.type === USER_ERROR_TYPE
   )
 }
 
-// Exceptions that are not objects (including `Error` instances) cannot have an
-// `CUSTOM_ERROR_KEY` property
-const canHaveErrorInfo = function (error) {
-  return error != null
+/** Bugs get the prefix too, not only user errors. */
+export const prefixError = function (error: unknown, prefix: string): unknown {
+  if (error instanceof Error) {
+    error.message = `${prefix}:\n${error.message}`
+  }
+  return error
 }
 
-const CUSTOM_ERROR_KEY = 'customErrorInfo'
-const USER_ERROR_TYPE = 'resolveConfig'
+export const getErrorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error))

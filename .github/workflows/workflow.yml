@@ -99,6 +99,12 @@ jobs:
       - name: Build
         run: npx nx run-many --target=build
         if: ${{ !steps.release-check.outputs.IS_RELEASE }}
+      # Every build generates the same files, so one check is enough.
+      - name: Check that generated files are committed
+        run: |-
+          git diff --exit-code -- packages/config/schema.json ||
+            { echo '::error::packages/config/schema.json is out of date. Run `npm run build` and commit it.'; exit 1; }
+        if: ${{ !steps.release-check.outputs.IS_RELEASE && matrix.os == 'ubuntu-24.04' && matrix.node-version == '24' }}
       - name: Tests
         run: npx nx run-many --target=test:ci --exclude=@netlify/build --parallel=3
         if: ${{ !steps.release-check.outputs.IS_RELEASE }}
