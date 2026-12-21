@@ -121,7 +121,7 @@ test('should match deep packages with a globstar expression and a leading ./', a
   ])
 })
 
-test('should map brace alternations across multiple directories', async ({ fs }) => {
+test('should expand braces in a workspace glob to crawl each base directory', async ({ fs }) => {
   const cwd = mockFileSystem({
     'package.json': '{}',
     'apps/a/package.json': JSON.stringify({ name: 'a' }),
