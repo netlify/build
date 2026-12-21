@@ -64,6 +64,13 @@
   * dependencies
     * @netlify/framework-info bumped from ^9.8.8 to ^9.8.9
 
+## [11.3.2](https://github.com/netlify/build/compare/build-info-v11.3.1...build-info-v11.3.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** remove large dependencies in build-info ([#7313](https://github.com/netlify/build/issues/7313)) ([2da7977](https://github.com/netlify/build/commit/2da79778fad80f51e83a01ab28c65d85b34d4702))
+
 ## [11.3.1](https://github.com/netlify/build/compare/build-info-v11.3.0...build-info-v11.3.1) (2026-10-23)
 
 

@@ -105,6 +105,69 @@
   * dependencies
     * @netlify/config bumped from ^20.8.0 to ^20.8.1
 
+## [37.11.4](https://github.com/netlify/build/compare/build-v37.11.3...build-v37.11.4) (2026-12-21)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/config bumped from ^25.9.1 to ^25.9.2
+    * @netlify/edge-bundler bumped from 16.2.1 to 16.2.2
+    * @netlify/functions-utils bumped from ^7.1.26 to ^7.1.27
+    * @netlify/zip-it-and-ship-it bumped from 16.9.1 to 16.9.2
+
+## [37.11.3](https://github.com/netlify/build/compare/build-v37.11.2...build-v37.11.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* drop lerna for nx directly ([#7360](https://github.com/netlify/build/issues/7360)) ([b9def8c](https://github.com/netlify/build/commit/b9def8c0fa10eb3d58dcacb94df21e168f32b354))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/functions-utils bumped from ^7.1.25 to ^7.1.26
+    * @netlify/zip-it-and-ship-it bumped from 16.9.0 to 16.9.1
+
+## [37.11.2](https://github.com/netlify/build/compare/build-v37.11.1...build-v37.11.2) (2026-12-21)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/edge-bundler bumped from 16.2.0 to 16.2.1
+    * @netlify/functions-utils bumped from ^7.1.24 to ^7.1.25
+    * @netlify/zip-it-and-ship-it bumped from 16.8.0 to 16.9.0
+
+## [37.11.1](https://github.com/netlify/build/compare/build-v37.11.0...build-v37.11.1) (2026-12-17)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/config bumped from ^25.9.0 to ^25.9.1
+
+## [37.11.0](https://github.com/netlify/build/compare/build-v37.10.2...build-v37.11.0) (2026-12-10)
+
+
+### Features
+
+* **server:** add `stickySessions` configuration property ([#7338](https://github.com/netlify/build/issues/7338)) ([2894175](https://github.com/netlify/build/commit/289417526a42454e2732bae44342602448ccffb5))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/config bumped from ^25.8.1 to ^25.9.0
+    * @netlify/functions-utils bumped from ^7.1.23 to ^7.1.24
+    * @netlify/zip-it-and-ship-it bumped from 16.7.0 to 16.8.0
+
 ## [37.10.2](https://github.com/netlify/build/compare/build-v37.10.1...build-v37.10.2) (2026-12-04)
 
 

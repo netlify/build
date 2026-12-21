@@ -1,6 +1,5 @@
+import { copyFile } from 'fs/promises'
 import { basename, dirname, extname } from 'path'
-
-import { copyFile } from 'copy-file'
 
 import { SourceFile } from '../../function.js'
 import type { RuntimeCache } from '../../utils/cache.js'
