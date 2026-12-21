@@ -10,6 +10,7 @@ const versionMap = {
   20: 'node20',
   22: 'node22',
   24: 'node24',
+  26: 'node26',
 } as const
 
 type VersionValues = (typeof versionMap)[keyof typeof versionMap]
