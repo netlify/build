@@ -1,5 +1,12 @@
 # Changelog
 
+## [16.2.2](https://github.com/netlify/build/compare/edge-bundler-v16.2.1...edge-bundler-v16.2.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** use modern-tar in edge-bundler ([#7226](https://github.com/netlify/build/issues/7226)) ([5094210](https://github.com/netlify/build/commit/5094210b6ccf45496d42f8d606b3ee092846e83c))
+
 ## [16.2.1](https://github.com/netlify/build/compare/edge-bundler-v16.2.0...edge-bundler-v16.2.1) (2026-12-21)
 
 
