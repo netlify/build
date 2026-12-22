@@ -1,11 +1,12 @@
 import { fileURLToPath } from 'url'
 
-import Bugsnag from '@bugsnag/js'
-import memoizeOne from 'memoize-one'
+import Bugsnag, { type Client } from '@bugsnag/js'
 
 import type { ResolvedFlags } from '../../core/normalize_flags.js'
 import { Logs, log } from '../../log/logger.js'
 import { ROOT_PACKAGE_JSON } from '../../utils/json.js'
+
+type BugsnagStatic = typeof Bugsnag.default
 
 const projectRoot = fileURLToPath(new URL('../../..', import.meta.url))
 
@@ -55,9 +56,13 @@ const BUGSNAG_TEST_KEY = '00000000000000000000000000000000'
 // Bugsnag.start() caches a global instance and warns on duplicate calls.
 // This ensures the warning message is not shown when calling the main function
 // several times.
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
-const startBugsnag = memoizeOne(Bugsnag.start.bind(Bugsnag), () => true)
+let bugsnagClient: Client | undefined
+const startBugsnag = function (options: Parameters<BugsnagStatic['start']>[0]): Client {
+  // @ts-expect-error `@bugsnag/js` is CommonJS, so its types put the client under `default`
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  bugsnagClient ??= Bugsnag.start(options) as Client
+  return bugsnagClient
+}
 
 // Based the release stage on the `mode`
 const getReleaseStage = function (mode = DEFAULT_RELEASE_STAGE) {

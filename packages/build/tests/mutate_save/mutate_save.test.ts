@@ -3,9 +3,8 @@ import { copyFile, readFile, rm } from 'fs/promises'
 import { platform } from 'process'
 import { fileURLToPath } from 'url'
 
-import { Fixture, normalizeOutput, startTcpServer } from '@netlify/testing'
+import { Fixture, getTempName, normalizeOutput, startTcpServer } from '@netlify/testing'
 import { expect, test } from 'vitest'
-import tmp from 'tmp-promise'
 
 const FIXTURES_DIR = fileURLToPath(new URL('fixtures', import.meta.url))
 
@@ -343,11 +342,11 @@ test('--saveConfig writes the mutated config to the path in --outputConfigPath',
   const fixtureDir = `${FIXTURES_DIR}/save_changes`
   const configPath = `${fixtureDir}/netlify.toml`
   const configBeforeBuild = await readFile(configPath, 'utf8')
-  const tempConfig = await tmp.file()
+  const tempConfigPath = getTempName()
   const output = await new Fixture(import.meta.url, './fixtures/save_changes')
     .withFlags({
       saveConfig: true,
-      outputConfigPath: tempConfig.path,
+      outputConfigPath: tempConfigPath,
       context: 'production',
       branch: 'main',
       defaultConfig: { plugins: [{ package: './plugin.js' }] },
@@ -357,9 +356,9 @@ test('--saveConfig writes the mutated config to the path in --outputConfigPath',
   expect(normalizeOutput(output)).toMatchSnapshot()
 
   const configAfterBuild = await readFile(configPath, 'utf8')
-  const mutatedConfig = await readFile(tempConfig.path, 'utf8')
+  const mutatedConfig = await readFile(tempConfigPath, 'utf8')
 
-  await tempConfig.cleanup()
+  await rm(tempConfigPath)
 
   expect(configAfterBuild).toBe(configBeforeBuild)
   expect(mutatedConfig).toContain('command = "node --version"')

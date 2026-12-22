@@ -1,10 +1,10 @@
+import { openSync } from 'node:fs'
 import * as fs from 'node:fs/promises'
 import { platform } from 'node:process'
 import { fileURLToPath } from 'node:url'
 
-import { Fixture, normalizeOutput, removeDir, startServer } from '@netlify/testing'
+import { Fixture, getTempName, normalizeOutput, removeDir, startServer } from '@netlify/testing'
 import getPort from 'get-port'
-import tmp, { tmpName } from 'tmp-promise'
 import { expect, test } from 'vitest'
 
 import { DEFAULT_FEATURE_FLAGS } from '../../lib/core/feature_flags.js'
@@ -174,7 +174,7 @@ test('Plugins can have inputs', async () => {
 })
 
 test('Trusted plugins are passed featureflags and system log', async () => {
-  const systemLogFile = await tmpName()
+  const systemLogFile = getTempName()
   const systemLogHandle = await fs.open(systemLogFile, 'a')
   try {
     const output = await new Fixture(import.meta.url, './fixtures/feature_flags')
@@ -348,7 +348,8 @@ test('Plugin events that do not emit to stderr/stdout are hidden from the logs',
 })
 
 test('Plugin errors that occur during the loading phase are piped to system logs', async () => {
-  const systemLogFile = await tmp.file()
+  const systemLogPath = getTempName()
+  const systemLogFile = { path: systemLogPath, fd: openSync(systemLogPath, 'w+') }
   const output = await new Fixture(import.meta.url, './fixtures/syntax_error')
     .withFlags({
       debug: false,

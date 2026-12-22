@@ -1,5 +1,3 @@
-import keepFuncProps from 'keep-func-props'
-
 import { startTimer, endTimer } from './measure.js'
 
 const DEFAULT_METRIC_NAME = 'buildbot.build.stage.duration'
@@ -41,9 +39,17 @@ const kMeasureDuration = function (func, stageTag, options: MeasureDurationOptio
 //   fn: T,
 //   tag: string,
 //   options?: { parentTag?: any; category?: any },
-// ) => T = keepFuncProps(kMeasureDuration)
+// ) => T
 // Ensure the wrapped function `name` is not `anonymous` in stack traces
-export const measureDuration = keepFuncProps(kMeasureDuration)
+export const measureDuration: typeof kMeasureDuration = function (func, ...args) {
+  const measuredFunc = kMeasureDuration(func, ...args)
+  const { name, length } = func as (...funcArgs: unknown[]) => unknown
+  Object.defineProperties(measuredFunc, {
+    name: { value: name, configurable: true },
+    length: { value: length, configurable: true },
+  })
+  return measuredFunc
+}
 
 // Create a new object representing a completed timer
 export const createTimer = function (

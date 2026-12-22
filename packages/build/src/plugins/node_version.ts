@@ -1,7 +1,7 @@
 import { execPath, version as currentVersion } from 'process'
 
 import semver from 'semver'
-import link from 'terminal-link'
+import { hyperlink } from 'clickable-path'
 
 import { logWarning, logWarningSubHeader } from '../log/logger.js'
 
@@ -75,7 +75,7 @@ const addPluginNodeVersion = async function ({
     logs,
     `  The plugin cannot be executed with your defined Node.js version ${userNodeVersion}
 
-  Read more about our minimum required version in our ${link(
+  Read more about our minimum required version in our ${hyperlink(
     'forums announcement',
     'https://answers.netlify.com/t/build-plugins-end-of-support-for-node-js-18-node-js-20/162662',
   )}`,

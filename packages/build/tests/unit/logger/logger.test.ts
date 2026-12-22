@@ -1,13 +1,13 @@
-import { promises as fs } from 'fs'
+import { closeSync, openSync, promises as fs } from 'fs'
 
-import { normalizeOutput } from '@netlify/testing'
-import tmp from 'tmp-promise'
+import { getTempName, normalizeOutput } from '@netlify/testing'
 import { expect, test } from 'vitest'
 
 import { type BufferedLogs, getSystemLogger } from '../../../lib/log/logger.js'
 
 test('System logger writes to file descriptor', async () => {
-  const { fd, cleanup, path } = await tmp.file()
+  const path = getTempName()
+  const fd = openSync(path, 'w+')
   const mockProcess: BufferedLogs = {
     stdout: [],
     stderr: [],
@@ -22,11 +22,13 @@ test('System logger writes to file descriptor', async () => {
   expect(normalizeOutput(output)).toMatchSnapshot()
   expect(mockProcess.stdout).toHaveLength(0)
 
-  await cleanup()
+  closeSync(fd)
+  await fs.rm(path)
 })
 
 test('System logger does not write to file descriptor when `debug: true`', async () => {
-  const { fd, cleanup, path } = await tmp.file()
+  const path = getTempName()
+  const fd = openSync(path, 'w+')
   const mockProcess: BufferedLogs = {
     stdout: [],
     stderr: [],
@@ -42,5 +44,6 @@ test('System logger does not write to file descriptor when `debug: true`', async
   expect(normalizeOutput(output)).toMatchSnapshot()
   expect(await fs.readFile(path, 'utf8')).toBe('')
 
-  await cleanup()
+  closeSync(fd)
+  await fs.rm(path)
 })

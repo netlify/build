@@ -1,12 +1,11 @@
-import { promises as fs, existsSync } from 'fs'
+import { closeSync, openSync, promises as fs, existsSync } from 'fs'
 import { join } from 'path'
 import { platform } from 'process'
 import { fileURLToPath } from 'url'
 
 import { DenoBridge, type Manifest } from '@netlify/edge-bundler'
-import { Fixture, normalizeOutput } from '@netlify/testing'
+import { Fixture, getTempName, normalizeOutput } from '@netlify/testing'
 import semver from 'semver'
-import tmp from 'tmp-promise'
 import { expect, test } from 'vitest'
 
 import { importJsonFile } from '../../lib/utils/json.js'
@@ -218,7 +217,8 @@ for (const variant of FLAG_VARIANTS) {
   }
 
   test(variant.id + ' - writes manifest contents to system logs if `systemLogFile` is set', async () => {
-    const { fd, cleanup, path } = await tmp.file()
+    const path = getTempName()
+    const fd = openSync(path, 'w+')
 
     try {
       const output = await new Fixture(import.meta.url, './fixtures/functions_user')
@@ -230,7 +230,8 @@ for (const variant of FLAG_VARIANTS) {
 
       expect(fileContents).toMatch(/Edge Functions manifest: \{/)
     } finally {
-      await cleanup()
+      closeSync(fd)
+      await fs.rm(path)
     }
   })
 

@@ -1,6 +1,5 @@
 import { promisify } from 'util'
 
-import slugify from '@sindresorhus/slugify'
 import { StatsD } from 'hot-shots'
 
 export interface InputStatsDOptions {
@@ -48,7 +47,10 @@ export const closeClient = async function (client: StatsD): Promise<void> {
  * For example, the `packageName` of local plugins includes dots.
  */
 export const normalizeTagName = function (name: string): string {
-  return slugify(name, { separator: '_' })
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '')
 }
 
 /**

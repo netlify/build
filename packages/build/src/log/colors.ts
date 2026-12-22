@@ -1,8 +1,14 @@
+import { env, stdout } from 'process'
 import { inspect } from 'util'
 
-import supportsColor from 'supports-color'
+const hasColors = () => {
+  if (stdout.isTTY) {
+    return stdout.hasColors()
+  }
 
-const hasColors = () => supportsColor.stdout !== false
+  const { FORCE_COLOR: forceColor } = env
+  return forceColor !== undefined && forceColor !== '0' && forceColor !== 'false'
+}
 
 /**
  * Plugin child processes use `stdio: 'pipe'` so they are always
