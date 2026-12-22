@@ -74,7 +74,6 @@
     "@netlify/plugins-list": "^6.81.12",
     "@netlify/run-utils": "^7.1.0",
     "@netlify/zip-it-and-ship-it": "16.9.2",
-    "@sindresorhus/slugify": "^2.0.0",
     "ansis": "^4.1.0",
     "clickable-path": "^0.1.1",
     "execa": "^8.0.0",
