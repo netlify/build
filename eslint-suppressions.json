@@ -424,7 +424,7 @@
       "count": 6
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 352
+      "count": 350
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 6
@@ -489,7 +489,7 @@
       "count": 18
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 62
+      "count": 61
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 2
@@ -1393,7 +1393,7 @@
       "count": 9
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 86
+      "count": 85
     },
     "n/no-missing-import": {
       "count": 3
