@@ -1167,7 +1167,7 @@ Netlify Build
   branch: main
   context: production
   debug: true
-  outputConfigPath: /external/path
+  outputConfigPath: /tmp-dir
   repositoryRoot: packages/build/tests/mutate_save/fixtures/save_changes
   saveConfig: true
   testOpts:

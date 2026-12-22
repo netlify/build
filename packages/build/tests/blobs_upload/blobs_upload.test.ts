@@ -1,13 +1,13 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { openSync } from 'node:fs'
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { platform } from 'node:process'
 import { join } from 'path'
 
 import { getDeployStore } from '@netlify/blobs'
 import { BlobsServer } from '@netlify/blobs/server'
-import { Fixture } from '@netlify/testing'
+import { Fixture, getTempDir, getTempName } from '@netlify/testing'
 import getPort from 'get-port'
-import tmp from 'tmp-promise'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 const TOKEN = 'test'
@@ -34,11 +34,10 @@ beforeEach(async () => {
   const port = await getPort()
   blobRequests = {}
 
-  const tmpDir = await tmp.dir()
   blobServer = new BlobsServer({
     port,
     token: TOKEN,
-    directory: tmpDir.path,
+    directory: getTempDir(),
     onRequest: ({ type, url }) => {
       blobRequests[type] = [...(blobRequests[type] ?? []), url]
     },
@@ -277,7 +276,8 @@ test('monorepo > blobs upload, uploads files to deploy store', async () => {
 test('Blobs upload failure print full error stack and cause to systemlog', async () => {
   const fixture = await new Fixture(import.meta.url, './fixtures/src_with_blobs').withCopyRoot({ git: false })
 
-  const systemLogFile = await tmp.file()
+  const systemLogPath = getTempName()
+  const systemLogFile = { path: systemLogPath, fd: openSync(systemLogPath, 'w+') }
 
   const { success, logs } = await fetchCustomImplementationStore.run(
     {

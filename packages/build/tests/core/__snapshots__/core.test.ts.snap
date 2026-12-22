@@ -344,7 +344,7 @@ Netlify Build
   @netlify/build 1.0.0
 
 > Flags
-  cachedConfigPath: /external/path
+  cachedConfigPath: /tmp-dir
   context: test
   debug: true
   repositoryRoot: packages/build/tests/core/fixtures/cached_config
@@ -393,7 +393,7 @@ Netlify Build
   @netlify/build 1.0.0
 
 > Flags
-  cachedConfigPath: /external/path
+  cachedConfigPath: /tmp-dir
   context: test
   debug: true
   repositoryRoot: packages/build/tests/core/fixtures/cached_config

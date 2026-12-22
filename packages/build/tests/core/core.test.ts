@@ -3,11 +3,10 @@ import { join, resolve } from 'path'
 import { arch, kill, platform } from 'process'
 import { fileURLToPath } from 'url'
 
-import { Fixture, normalizeOutput, startServer, removeDir } from '@netlify/testing'
+import { Fixture, getTempName, normalizeOutput, startServer, removeDir } from '@netlify/testing'
 import type { Manifest } from '@netlify/zip-it-and-ship-it'
 import getNode from 'get-node'
 import { memoize } from 'micro-memoize'
-import { tmpName } from 'tmp-promise'
 import { expect, test, vi } from 'vitest'
 
 import { zipItAndShipIt } from '../../lib/plugins_core/functions/index.js'
@@ -244,7 +243,7 @@ test('--cachedConfig CLI flag', async () => {
 })
 
 test('--cachedConfigPath CLI flag', async () => {
-  const cachedConfigPath = await tmpName()
+  const cachedConfigPath = getTempName()
   try {
     await new Fixture(import.meta.url, './fixtures/cached_config')
       .withFlags({ output: cachedConfigPath })
@@ -267,7 +266,7 @@ test('--cachedConfig', async () => {
 })
 
 test('--cachedConfigPath', async () => {
-  const cachedConfigPath = await tmpName()
+  const cachedConfigPath = getTempName()
   try {
     const cachedConfig = await new Fixture(import.meta.url, './fixtures/cached_config').runWithConfig()
     await fs.writeFile(cachedConfigPath, cachedConfig)
