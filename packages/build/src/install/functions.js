@@ -25,6 +25,7 @@ const getPackagePaths = function (functionsSrc) {
   return new fdir()
     .withFullPaths()
     .withMaxDepth(1)
+    .withSymlinks({ resolvePaths: false })
     .filter((path) => basename(path) === 'package.json')
     .crawl(functionsSrc)
     .withPromise()

@@ -55,12 +55,16 @@ const getModuleNotFoundErrorObject = async ({ error, functionsSrc, moduleNames }
 }
 
 const getModuleNotFoundMessage = async function (functionsSrc, moduleNames) {
-  if (moduleNames.length === 0 || !(await lacksNodeModules(functionsSrc))) {
+  if (moduleNames.length === 0) {
     return MODULE_NOT_FOUND_MESSAGE
   }
 
   if (moduleNames.filter(Boolean).some(isLocalPath)) {
     return PATH_NOT_FOUND_MESSAGE
+  }
+
+  if (!(await lacksNodeModules(functionsSrc))) {
+    return MODULE_NOT_FOUND_MESSAGE
   }
 
   return getLocalInstallMessage(moduleNames)
@@ -128,6 +132,7 @@ const hasFunctionRootFile = async function (filename, functionsSrc) {
   const paths = await new fdir()
     .withDirs()
     .withMaxDepth(1)
+    .withSymlinks({ resolvePaths: false })
     .filter((path) => basename(path) === filename)
     .crawl(functionsSrc)
     .withPromise()
