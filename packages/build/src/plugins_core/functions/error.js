@@ -1,4 +1,6 @@
-import { readdirpPromise } from 'readdirp'
+import { basename } from 'path'
+
+import { fdir } from 'fdir'
 
 import { addErrorInfo } from '../../error/info.js'
 
@@ -123,8 +125,13 @@ const lacksNodeModules = async function (functionsSrc) {
 // Functions can be either files or directories, so we need to check on two
 // depth levels
 const hasFunctionRootFile = async function (filename, functionsSrc) {
-  const files = await readdirpPromise(functionsSrc, { depth: 1, fileFilter: filename })
-  return files.length !== 0
+  const paths = await new fdir()
+    .withDirs()
+    .withMaxDepth(1)
+    .filter((path) => basename(path) === filename)
+    .crawl(functionsSrc)
+    .withPromise()
+  return paths.length !== 0
 }
 
 const MODULE_NOT_FOUND_MESSAGE = `A Netlify Function failed to require one of its dependencies.
