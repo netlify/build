@@ -15,8 +15,8 @@ export class GitError extends Error {
   }
 }
 
-// Fires the `git` binary. Memoized.
-const mGit = function (args, cwd) {
+// Resolve moving refs without reusing an earlier invocation.
+export const gitUncached = function (args, cwd) {
   const cwdA = safeGetCwd(cwd)
   try {
     const { stdout } = xSync('git', args, { throwOnError: true, nodeOptions: { cwd: cwdA, maxBuffer: MAX_BUFFER } })
@@ -27,7 +27,7 @@ const mGit = function (args, cwd) {
   }
 }
 
-export const git = memoize(mGit, { isKeyItemEqual: 'deep', maxSize: 1e3 })
+export const git = memoize(gitUncached, { isKeyItemEqual: 'deep', maxSize: 1e3 })
 
 const safeGetCwd = function (cwd) {
   const cwdA = getCwdValue(cwd)

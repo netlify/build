@@ -50,6 +50,7 @@ The `git` util includes the following signature.
 export const onPreBuild = function ({ utils }) {
   console.log(utils.git)
   // {
+  // changedLines: [Function], <-- Look up line numbers in one file
   // fileMatch: [Function], <-- Lookup function. See below
   // modifiedFiles: [ Array of all modified files ],
   // createdFiles: [ Array of all created files ],
@@ -76,6 +77,15 @@ export const onPreBuild = function ({ utils }) {
   //
 }
 ```
+
+### Changed lines in a file
+
+Call `utils.git.changedLines('content/post.md')` to get `{ added: [4, 5], removed: [4] }` for a change replacing line 4
+with two lines. A plugin can check whether a diagnostic on the deployed version falls on a line in `added`. Both arrays
+use one-based line numbers from the same three-dot comparison as the file lists.
+
+Pass a literal repository-relative path. Each call requests just that file from Git. Binary or unchanged files have
+empty arrays. Git errors, patches over 1 MiB and queries matching multiple files throw.
 
 ## Prior art
 

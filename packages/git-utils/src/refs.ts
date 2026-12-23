@@ -1,6 +1,6 @@
 import { env } from 'process'
 
-import { git } from './exec.js'
+import { gitUncached } from './exec.js'
 
 // Retrieve the `head` commit
 export const getHead = function (cwd, head = 'HEAD') {
@@ -45,8 +45,8 @@ const findRef = function (refs, cwd) {
 // Check if a commit exists
 const checkRef = function (ref, cwd) {
   try {
-    git(['rev-parse', ref], cwd)
-    return { ref }
+    const commit = gitUncached(['rev-parse', ref], cwd)
+    return { ref: commit }
   } catch (error) {
     return { ref, error }
   }
