@@ -1615,7 +1615,7 @@
       "count": 1
     },
     "@typescript-eslint/restrict-template-expressions": {
-      "count": 5
+      "count": 1
     }
   },
   "packages/cache-utils/tests/dir.test.ts": {
