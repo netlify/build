@@ -1,9 +1,9 @@
-import { rm, writeFile } from 'fs/promises'
+import { mkdtemp, rm, writeFile } from 'fs/promises'
+import { tmpdir } from 'os'
 import { join } from 'path'
 import { pathToFileURL } from 'url'
 
 import { execa } from 'execa'
-import tmp from 'tmp-promise'
 import { test, expect } from 'vitest'
 
 import { getLocalEntryPoint } from './formats/javascript.js'
@@ -13,7 +13,7 @@ import { getLocalEntryPoint } from './formats/javascript.js'
 // as `boot`, and older bootstrap URLs still serve it, so the generated stage 2
 // has to cope with either name.
 test.each(['serve', 'boot'])('`getLocalEntryPoint` boots a bootstrap exporting `%s`', async (exportName) => {
-  const { path: tmpDir } = await tmp.dir()
+  const tmpDir = await mkdtemp(join(tmpdir(), 'edge-bundler-stage2-'))
 
   // This is a fake bootstrap that we'll create just for the purpose of logging
   // the functions and the metadata that are sent to the `boot` function.
@@ -44,10 +44,18 @@ test.each(['serve', 'boot'])('`getLocalEntryPoint` boots a bootstrap exporting `
   const functions = [
     { name: 'func1', path: join(tmpDir, 'func1.mjs'), response: 'Hello from function 1' },
     { name: 'func2', path: join(tmpDir, 'func2.mjs'), response: 'Hello from function 2' },
+    { name: 'func3', path: join(tmpDir, 'func3.mjs'), response: 'Hello from function 3', shape: 'fetchable' },
+    { name: 'func4', path: join(tmpDir, 'func4.mjs'), response: 'Hello from function 4', shape: 'function-with-fetch' },
   ]
 
   for (const func of functions) {
-    const contents = `export default () => ${JSON.stringify(func.response)}`
+    const response = JSON.stringify(func.response)
+    const contents =
+      func.shape === 'fetchable'
+        ? `export default { response: ${response}, fetch() { return this.response } }`
+        : func.shape === 'function-with-fetch'
+          ? `const func = () => ${response}; func.fetch = () => "Wrong handler"; export default func`
+          : `export default () => ${response}`
 
     await writeFile(func.path, contents)
   }

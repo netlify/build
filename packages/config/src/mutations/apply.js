@@ -1,6 +1,6 @@
 import { throwUserError } from '../error.js'
 import { EVENTS } from '../events.js'
-import { WILDCARD_ALL, FUNCTION_CONFIG_PROPERTIES } from '../functions_config.js'
+import { WILDCARD_ALL, isTopLevelFunctionsProp } from '../functions_config.js'
 import { setProp } from '../utils/set.js'
 
 import { getPropName } from './config_prop_name.js'
@@ -40,7 +40,7 @@ const denormalizeFunctionsTopProps = function (
   value,
   [, key],
 ) {
-  return FUNCTION_CONFIG_PROPERTIES.has(key)
+  return isTopLevelFunctionsProp(key, value)
     ? {
         ...inlineConfig,
         functions: { ...functions, [WILDCARD_ALL]: { ...wildcardProps, [key]: value } },
@@ -77,6 +77,17 @@ const MUTABLE_PROPS = {
   images: { lastEvent: 'onPostBuild' },
   'images.remote_images': { lastEvent: 'onPostBuild' },
   redirects: { lastEvent: 'onPostBuild' },
+  server: { lastEvent: 'onBuild' },
+  'server.excludedPath': { lastEvent: 'onBuild' },
+  'server.generator': { lastEvent: 'onBuild' },
+  'server.includedFiles': { lastEvent: 'onBuild' },
+  'server.path': { lastEvent: 'onBuild' },
+  'server.region': { lastEvent: 'onBuild' },
+  'server.scale': { lastEvent: 'onBuild' },
+  'server.scale.max': { lastEvent: 'onBuild' },
+  'server.scale.min': { lastEvent: 'onBuild' },
+  'server.size': { lastEvent: 'onBuild' },
+  'server.stickySessions': { lastEvent: 'onBuild' },
   spa_fallback: { lastEvent: 'onPostBuild' },
   dev: { lastEvent: 'onPreDev' },
   'dev.processing': { lastEvent: 'onPreDev' },

@@ -1,7 +1,6 @@
 import type { Stats } from 'fs'
+import { copyFile } from 'fs/promises'
 import { basename, dirname, extname, join } from 'path'
-
-import { copyFile } from 'copy-file'
 
 import { SourceFile } from '../../function.js'
 import type { RuntimeCache } from '../../utils/cache.js'
@@ -88,7 +87,7 @@ const processSource = async ({
   // the `FunctionSource` interface. We should revisit whether `stat` should be
   // part of that interface in the first place, or whether we could compute it
   // downstream when needed (maybe using the FS cache as an optimisation).
-  const stat = (await cachedLstat(cache.lstatCache, path)) as Stats
+  const stat = await cachedLstat(cache.lstatCache, path)
   const filename = basename(path)
   const extension = extname(mainFile)
   const name = basename(path, extname(path))

@@ -153,7 +153,7 @@ const getAccounts = async function (api: NetlifyAPI): Promise<MinimalAccount[]> 
       // @ts-expect-error(ndhoule): This is an unpublished, internal querystring parameter
       { minimal: 'true' },
     )) as MinimalAccount[] | null
-    return Array.isArray(accounts) ? (accounts as MinimalAccount[]) : []
+    return Array.isArray(accounts) ? accounts : []
   } catch (error) {
     return throwUserError(`Failed retrieving user account: ${error.message}. ${ERROR_CALL_TO_ACTION}`)
   }
@@ -200,14 +200,12 @@ export const getExtensions = async function ({
   testOpts,
   offline,
   token,
-  featureFlags,
   extensionApiBaseUrl,
   mode,
 }: GetExtensionsOptions): Promise<Extension[]> {
   if (!siteId || offline) {
     return []
   }
-  const sendBuildBotTokenToJigsaw = featureFlags?.send_build_bot_token_to_jigsaw
   const { host: originalHost, setBaseUrl } = testOpts
 
   // TODO(kh): I am adding this purely for local staging development.
@@ -240,7 +238,7 @@ export const getExtensions = async function ({
     'Netlify-Config-Mode': mode,
     'User-Agent': `Netlify Config (mode:${mode}) / ${ROOT_PACKAGE_JSON.version}`,
   })
-  if (sendBuildBotTokenToJigsaw && token) {
+  if (token) {
     headers.set('Netlify-SDK-Build-Bot-Token', token)
   }
 

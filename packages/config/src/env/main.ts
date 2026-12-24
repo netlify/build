@@ -138,15 +138,12 @@ const getGeneralEnv = async function ({
 const getInternalEnv = function (
   cachedEnv: Record<string, { sources: string[]; value: string }>,
 ): Record<string, string> {
-  return Object.entries(cachedEnv).reduce(
-    (prev, [key, { sources, value }]) => {
-      if (sources.includes('internal')) {
-        prev[key] = value
-      }
-      return prev
-    },
-    {} as Record<string, string>,
-  )
+  return Object.entries(cachedEnv).reduce<Record<string, string>>((prev, [key, { sources, value }]) => {
+    if (sources.includes('internal')) {
+      prev[key] = value
+    }
+    return prev
+  }, {})
 }
 
 const getDeployUrls = function ({
@@ -213,10 +210,10 @@ const getConfigFileEnv = function ({
 
 // Some environment variables cannot be overridden by configuration
 const cleanUserEnv = function (userEnv) {
-  return Object.fromEntries(Object.entries(userEnv ?? {}).filter(([key]) => !READONLY_ENV.includes(key)))
+  return Object.fromEntries(Object.entries(userEnv ?? {}).filter(([key]) => !READONLY_ENV.has(key)))
 }
 
-const READONLY_ENV = [
+const READONLY_ENV = new Set([
   // Set in local builds
   'BRANCH',
   'CACHED_COMMIT_REF',
@@ -240,4 +237,4 @@ const READONLY_ENV = [
   'NETLIFY_IMAGES_CDN_DOMAIN',
   'PULL_REQUEST',
   'REVIEW_ID',
-]
+])

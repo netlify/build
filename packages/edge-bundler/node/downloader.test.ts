@@ -1,10 +1,11 @@
-import { rm } from 'fs/promises'
+import { mkdtemp, rm } from 'fs/promises'
+import { tmpdir } from 'os'
+import { join } from 'path'
 import { platform } from 'process'
 import { PassThrough } from 'stream'
 
 import { execa } from 'execa'
 import nock from 'nock'
-import tmp from 'tmp-promise'
 import { beforeEach, afterEach, test, expect, type TestContext as VitestTestContext, vi } from 'vitest'
 
 import { fixturesDir, testLogger } from '../test/util.js'
@@ -17,6 +18,7 @@ import { getPlatformTarget } from './platform.js'
 // factor 2 -> 1
 // This reduces the wait time in the tests from `2s, 4s, 8s` to `10ms, 10ms, 10ms` for 3 retries
 vi.mock('p-retry', async (importOriginal) => {
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- ESLint sees a looser type than tsc here
   const pRetry = (await importOriginal()) as typeof import('p-retry')
   type Params = Parameters<typeof pRetry.default>
 
@@ -38,9 +40,7 @@ interface TestContext extends VitestTestContext {
 }
 
 beforeEach(async (ctx: TestContext) => {
-  const tmpDir = await tmp.dir()
-
-  ctx.tmpDir = tmpDir.path
+  ctx.tmpDir = await mkdtemp(join(tmpdir(), 'edge-bundler-downloader-'))
 })
 
 afterEach(async (ctx: TestContext) => {

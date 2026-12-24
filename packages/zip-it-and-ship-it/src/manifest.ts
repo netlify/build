@@ -4,7 +4,7 @@ import { arch, platform } from 'process'
 
 import type { InvocationMode } from './function.js'
 import type { TrafficRules } from './rate_limit.js'
-import type { ServerResult } from './server.js'
+import type { ServerResult, ServerScale } from './server.js'
 import type { FunctionResult } from './utils/format_result.js'
 import type { ExtendedRoute, Route } from './utils/routes.js'
 
@@ -34,14 +34,16 @@ interface ManifestFunction {
 interface ManifestServer {
   bundler?: string
   excludedRoutes?: Route[]
+  generator?: string
+  instanceSize?: string
   mainFile: string
-  memory?: number
   path: string
   region?: string
   routes?: ExtendedRoute[]
   runtime: string
   runtimeVersion?: string
-  vcpu?: number
+  scale?: ServerScale
+  stickySessions?: boolean
 }
 
 interface ManifestBase {
@@ -102,24 +104,28 @@ export const createServerManifest = async ({ path, server }: { path: string; ser
 const formatServerForManifest = ({
   bundler,
   excludedRoutes,
+  generator,
+  instanceSize,
   mainFile,
-  memory,
   path,
   region,
   routes,
   runtime,
   runtimeVersion,
-  vcpu,
+  scale,
+  stickySessions,
 }: ServerResult): ManifestServer => {
   const server: ManifestServer = {
     bundler,
+    generator,
+    instanceSize,
     mainFile,
-    memory,
     path: resolve(path),
     region,
     runtime,
     runtimeVersion,
-    vcpu,
+    scale,
+    stickySessions,
   }
 
   if (routes?.length) {
