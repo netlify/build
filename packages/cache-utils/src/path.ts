@@ -39,7 +39,7 @@ const resolvePath = function (path, cwd) {
 //  - It undoes any build operations inside the repository that might have
 //    happened before this plugin starts restoring the cache, leading to
 //    conflicts with other plugins, Netlify Build or the buildbot.
-const checkSrcPath = function (srcPath, cwd) {
+export const checkSrcPath = function (srcPath, cwd) {
   if (cwd !== '' && isParentPath(srcPath, cwd)) {
     throw new Error(`Cannot cache ${srcPath} because it is the current directory (${cwd}) or a parent directory`)
   }

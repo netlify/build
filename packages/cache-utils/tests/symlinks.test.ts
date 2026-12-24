@@ -67,4 +67,22 @@ describe.skipIf(platform === 'win32')('symlinks', () => {
     expect(await restore('link', { cacheDir, cwd })).toBe(true)
     expect(await fs.readFile(`${cwd}/link/file`, 'utf8')).toBe('test')
   })
+
+  test('Should not cache a symlink to the current directory', async () => {
+    await fs.writeFile(`${cwd}/file`, 'test')
+    await fs.symlink('.', `${cwd}/link`)
+
+    await expect(save('link', { cacheDir, cwd })).rejects.toThrow('Cannot cache')
+    expect(await fs.readdir(cacheDir)).toEqual([])
+  })
+
+  test('Should not copy the target of a symlink stored in the cache when restoring', async () => {
+    await fs.mkdir(`${cwd}/target`)
+    await fs.writeFile(`${cwd}/target/file`, 'test')
+    await fs.mkdir(`${cacheDir}/cwd`)
+    await fs.symlink(`${cwd}/target`, `${cacheDir}/cwd/link`)
+
+    expect(await restore('link', { cacheDir, cwd })).toBe(true)
+    expect(await fs.readlink(`${cwd}/link`)).toBe(`${cwd}/target`)
+  })
 })

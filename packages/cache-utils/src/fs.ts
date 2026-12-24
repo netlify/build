@@ -40,8 +40,7 @@ export const moveCacheFile = async function (src: string, dest: string, move = f
     return
   }
 
-  // Resolve `src` so that a symlinked path caches its contents, not just the link
-  await fs.cp(await fs.realpath(src), dest, {
+  await fs.cp(src, dest, {
     recursive: true,
     force: false,
     errorOnExist: false,
