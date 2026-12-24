@@ -1,4 +1,4 @@
-import { realpath, rm } from 'fs/promises'
+import { lstat, realpath, rm } from 'fs/promises'
 
 import { getCacheDir } from './dir.js'
 import { moveCacheFile, hasFiles } from './fs.js'
@@ -38,13 +38,18 @@ const saveOne = async function (
     return true
   }
 
-  // A symlinked path caches its contents, not the link. `move` renames the link itself.
-  const contentPath = move ? srcPath : await realpath(srcPath)
+  // A symlinked path caches its contents, not the link
+  const contentPath = await realpath(srcPath)
+  const isLink = (await lstat(srcPath)).isSymbolicLink()
   const cwd = await safeGetCwd(cwdOpt)
   checkSrcPath(contentPath, cwd === '' ? cwd : await realpath(cwd))
 
   await rm(cachePath, { force: true, recursive: true, maxRetries: 3 })
-  await moveCacheFile(contentPath, cachePath, move)
+  // Moving a symlink copies its contents then removes the link, leaving its target untouched
+  await moveCacheFile(contentPath, cachePath, move && !isLink)
+  if (move && isLink) {
+    await rm(srcPath)
+  }
   await writeManifest(manifestInfo)
 
   return true

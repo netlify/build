@@ -1,5 +1,5 @@
 import { promises as fs, Stats } from 'node:fs'
-import { basename, dirname } from 'node:path'
+import { basename, dirname, toNamespacedPath } from 'node:path'
 
 import { isNotJunk } from 'junk'
 
@@ -45,7 +45,8 @@ export const moveCacheFile = async function (src: string, dest: string, move = f
     force: false,
     errorOnExist: false,
     verbatimSymlinks: true,
-    filter: (source) => isNotJunk(basename(source)),
+    // `hasFiles` already checked the requested name, which can differ from `src` when it is a symlink
+    filter: (source) => toNamespacedPath(source) === toNamespacedPath(src) || isNotJunk(basename(source)),
   })
 }
 

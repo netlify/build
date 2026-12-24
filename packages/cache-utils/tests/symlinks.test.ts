@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs'
 import { platform } from 'process'
 
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { save, restore } from '../src/main.js'
 
@@ -18,6 +18,7 @@ describe.skipIf(platform === 'win32')('symlinks', () => {
   })
 
   afterEach(async () => {
+    vi.restoreAllMocks()
     await removeFiles([cacheDir, cwd])
   })
 
@@ -85,4 +86,36 @@ describe.skipIf(platform === 'win32')('symlinks', () => {
     expect(await restore('link', { cacheDir, cwd })).toBe(true)
     expect(await fs.readlink(`${cwd}/link`)).toBe(`${cwd}/target`)
   })
+
+  test('Should cache a symlink whose target has a junk name', async () => {
+    await fs.mkdir(`${cwd}/deps~`)
+    await fs.writeFile(`${cwd}/deps~/file`, 'test')
+    await fs.writeFile(`${cwd}/deps~/junk~`, 'test')
+    await fs.symlink('deps~', `${cwd}/deps`)
+
+    expect(await save('deps', { cacheDir, cwd })).toBe(true)
+    await removeFiles(`${cwd}/deps`)
+    expect(await restore('deps', { cacheDir, cwd })).toBe(true)
+    expect(await fs.readdir(`${cwd}/deps`)).toEqual(['file'])
+  })
+
+  test.each([{ crossDevice: false }, { crossDevice: true }])(
+    'Should move the contents of a symlinked path (cross-device: $crossDevice)',
+    async ({ crossDevice }) => {
+      if (crossDevice) {
+        vi.spyOn(fs, 'rename').mockRejectedValue(Object.assign(new Error('cross-device'), { code: 'EXDEV' }))
+      }
+
+      await fs.mkdir(`${cwd}/target`)
+      await fs.writeFile(`${cwd}/target/file`, 'test')
+      await fs.symlink('target', `${cwd}/link`)
+
+      expect(await save('link', { cacheDir, cwd, move: true })).toBe(true)
+      expect(await fs.readdir(cwd)).toEqual(['target'])
+      expect(await fs.readFile(`${cwd}/target/file`, 'utf8')).toBe('test')
+
+      expect(await restore('link', { cacheDir, cwd, move: true })).toBe(true)
+      expect(await fs.readFile(`${cwd}/link/file`, 'utf8')).toBe('test')
+    },
+  )
 })
