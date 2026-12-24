@@ -30,7 +30,7 @@ export const moveCacheFile = async function (src: string, dest: string, move = f
         throw error
       }
       // Only happens when moving cross-device
-      await fs.cp(src, dest, { recursive: true, force: false, errorOnExist: true })
+      await fs.cp(src, dest, { recursive: true, force: false, errorOnExist: true, verbatimSymlinks: true })
       await fs.rm(src, { recursive: true, force: true })
     }
     return
@@ -40,10 +40,12 @@ export const moveCacheFile = async function (src: string, dest: string, move = f
     return
   }
 
-  await fs.cp(src, dest, {
+  // Resolve `src` so that a symlinked path caches its contents, not just the link
+  await fs.cp(await fs.realpath(src), dest, {
     recursive: true,
     force: false,
     errorOnExist: false,
+    verbatimSymlinks: true,
     filter: (source) => isNotJunk(basename(source)),
   })
 }
