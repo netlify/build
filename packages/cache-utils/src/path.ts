@@ -39,15 +39,20 @@ const resolvePath = function (path, cwd) {
 //  - It undoes any build operations inside the repository that might have
 //    happened before this plugin starts restoring the cache, leading to
 //    conflicts with other plugins, Netlify Build or the buildbot.
-const checkSrcPath = function (srcPath, cwd) {
+export const checkSrcPath = function (srcPath: string, cwd: string): void {
   if (cwd !== '' && isParentPath(srcPath, cwd)) {
     throw new Error(`Cannot cache ${srcPath} because it is the current directory (${cwd}) or a parent directory`)
   }
 }
 
 // Note: srcPath and cwd are already normalized and absolute
-const isParentPath = function (srcPath, cwd) {
-  return `${cwd}${sep}`.startsWith(`${srcPath}${sep}`)
+const isParentPath = function (srcPath: string, cwd: string): boolean {
+  return addTrailingSep(cwd).startsWith(addTrailingSep(srcPath))
+}
+
+// Filesystem roots such as `/` already end with a separator
+const addTrailingSep = function (path: string): string {
+  return path.endsWith(sep) ? path : `${path}${sep}`
 }
 
 const getCachePath = async function ({ srcPath, cacheDir, cwdOpt }) {

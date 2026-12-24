@@ -1,6 +1,7 @@
 import { homedir } from 'os'
 import { platform } from 'process'
 import { existsSync } from 'fs'
+import { parse } from 'path'
 
 import { test, expect } from 'vitest'
 
@@ -50,3 +51,12 @@ if (platform !== 'win32') {
     expect.assertions(1)
   })
 }
+
+test('Should not allow caching the filesystem root', async () => {
+  const cacheDir = await createTmpDir()
+  try {
+    await expect(save(parse(cacheDir).root, { cacheDir, cwd: cacheDir })).rejects.toThrow('Cannot cache')
+  } finally {
+    await removeFiles(cacheDir)
+  }
+})

@@ -1,5 +1,5 @@
 import { promises as fs, Stats } from 'node:fs'
-import { basename, dirname } from 'node:path'
+import { basename, dirname, toNamespacedPath } from 'node:path'
 
 import { isNotJunk } from 'junk'
 
@@ -30,7 +30,7 @@ export const moveCacheFile = async function (src: string, dest: string, move = f
         throw error
       }
       // Only happens when moving cross-device
-      await fs.cp(src, dest, { recursive: true, force: false, errorOnExist: true })
+      await fs.cp(src, dest, { recursive: true, force: false, errorOnExist: true, verbatimSymlinks: true })
       await fs.rm(src, { recursive: true, force: true })
     }
     return
@@ -44,7 +44,9 @@ export const moveCacheFile = async function (src: string, dest: string, move = f
     recursive: true,
     force: false,
     errorOnExist: false,
-    filter: (source) => isNotJunk(basename(source)),
+    verbatimSymlinks: true,
+    // `hasFiles` already checked the requested name, which can differ from `src` when it is a symlink
+    filter: (source) => toNamespacedPath(source) === toNamespacedPath(src) || isNotJunk(basename(source)),
   })
 }
 
