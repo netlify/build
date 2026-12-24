@@ -108,6 +108,7 @@ describe.skipIf(platform === 'win32')('symlinks', () => {
 
       await fs.mkdir(`${cwd}/target`)
       await fs.writeFile(`${cwd}/target/file`, 'test')
+      await fs.symlink('file', `${cwd}/target/alias`)
       await fs.symlink('target', `${cwd}/link`)
 
       expect(await save('link', { cacheDir, cwd, move: true })).toBe(true)
@@ -116,6 +117,7 @@ describe.skipIf(platform === 'win32')('symlinks', () => {
 
       expect(await restore('link', { cacheDir, cwd, move: true })).toBe(true)
       expect(await fs.readFile(`${cwd}/link/file`, 'utf8')).toBe('test')
+      expect(await fs.readlink(`${cwd}/link/alias`)).toBe('file')
     },
   )
 })
